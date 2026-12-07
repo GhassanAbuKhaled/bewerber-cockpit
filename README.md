@@ -198,8 +198,12 @@ Lokale Werte, damit die Dienste sich finden:
      nur die Demo-Logins aus den Seed-Daten.
    - **URL Configuration:** siehe nächster Abschnitt.
 
-**Demo-Daten zurücksetzen:** Den Inhalt von `supabase/seed.sql` im Dashboard im
-SQL Editor ausführen. Das Skript entfernt die Demo-Mandanten und legt sie neu an.
+**Demo-Daten zurücksetzen:** `npm run demo:reset` führt `supabase/seed.sql` auf
+dem verknüpften Projekt aus. Das Skript entfernt die Demo-Mandanten samt ihrer
+Bewerbungen und legt sie neu an, auch die Beispiele für „Bewertung ausstehend“
+und „Bewertung fehlgeschlagen“. Danach im Cockpit neu laden und bei Bedarf
+erneut anmelden. Ohne CLI: den Inhalt der Datei im Dashboard im SQL Editor
+ausführen.
 
 ### 3. Supabase Auth: Redirect-URLs
 
@@ -263,7 +267,7 @@ passt der Workflow den Pfad von selbst an.
 ### 6. Vor der Demo
 
 1. Supabase-Dashboard öffnen: Projekte im kostenlosen Tarif pausieren nach
-   längerer Inaktivität.
+   längerer Inaktivität. Bei Bedarf `npm run demo:reset` für frische Demo-Daten.
 2. `npm run tunnel:start` (startet auch n8n und meldet die neue Tunnel-Adresse
    an Supabase).
 3. Eine Testbewerbung absenden und prüfen, dass „✅ Von n8n bewertet“ erscheint.

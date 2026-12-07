@@ -17,7 +17,8 @@
     "n8n:stop": "docker compose -f n8n/docker-compose.yml --profile tunnel down",
     "n8n:import": "docker compose -f n8n/docker-compose.yml exec -T n8n n8n import:credentials --input=/import/credentials.mailpit.json && docker compose -f n8n/docker-compose.yml exec -T n8n n8n import:workflow --input=/import/bewerbung-bewerten.json && docker compose -f n8n/docker-compose.yml exec -T n8n n8n import:workflow --input=/import/leadflow.json && docker compose -f n8n/docker-compose.yml exec -T n8n n8n publish:workflow --id=BewerbungBewerten",
     "tunnel:start": "node scripts/tunnel.mjs",
-    "tunnel:stop": "docker compose -f n8n/docker-compose.yml --profile tunnel stop tunnel webhook-proxy"
+    "tunnel:stop": "docker compose -f n8n/docker-compose.yml --profile tunnel stop tunnel webhook-proxy",
+    "demo:reset": "supabase db query --linked --file supabase/seed.sql"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
