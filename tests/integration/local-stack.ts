@@ -74,6 +74,13 @@ export async function sql<T extends pg.QueryResultRow = pg.QueryResultRow>(
   }
 }
 
+/** A dedicated connection, for tests that need to hold a transaction open. */
+export async function sqlSession(): Promise<pg.Client> {
+  const client = new pg.Client({ connectionString: localStack().dbUrl })
+  await client.connect()
+  return client
+}
+
 export const DEMO = {
   klinik: {
     email: 'demo.klinik@example.com',

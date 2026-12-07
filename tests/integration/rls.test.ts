@@ -1,6 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { adminClient, anonClient, createApplication, DEMO, sql, userClient } from './local-stack.ts'
+import {
+  adminClient,
+  anonClient,
+  createApplication,
+  DEMO,
+  sql,
+  sqlSession,
+  userClient,
+} from './local-stack.ts'
 
 const PERMISSION_DENIED = '42501'
 
@@ -397,6 +405,38 @@ describe('rate limit (register_submission)', () => {
       results.push(data as boolean)
     }
     expect(results).toEqual([true, true, true, false])
+  })
+
+  it('makes a concurrent request wait instead of reading a stale count', async () => {
+    const racedHash = `test-${crypto.randomUUID()}`
+    const query = 'select public.register_submission($1, 1) as allowed'
+    const first = await sqlSession()
+    const second = await sqlSession()
+    try {
+      // Request 1 is allowed, but its transaction has not committed yet.
+      await first.query('begin')
+      const a = await first.query<{ allowed: boolean }>(query, [racedHash])
+      expect(a.rows[0].allowed).toBe(true)
+
+      // Request 2 must block here. Without the advisory lock it would count
+      // zero rows (the insert above is still invisible) and be allowed too.
+      let settled = false
+      const pending = second.query<{ allowed: boolean }>(query, [racedHash]).then((result) => {
+        settled = true
+        return result
+      })
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(settled).toBe(false)
+
+      await first.query('commit')
+      const b = await pending
+      expect(b.rows[0].allowed).toBe(false)
+    } finally {
+      await first.query('rollback').catch(() => undefined)
+      await first.end()
+      await second.end()
+      await admin.from('submission_events').delete().eq('ip_hash', racedHash)
+    }
   })
 
   it('refuses everything once the global daily cap is reached', async () => {

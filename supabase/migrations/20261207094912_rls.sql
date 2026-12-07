@@ -218,6 +218,11 @@ declare
   v_per_ip integer;
   v_global integer;
 begin
+  -- Serialise check + insert. Without the lock, parallel requests could all
+  -- read the same count and slip past the limit together. The lock is released
+  -- automatically when this (very short) transaction ends.
+  perform pg_advisory_xact_lock(hashtext('public.register_submission'));
+
   select count(*) into v_per_ip
   from public.submission_events as e
   where e.ip_hash = p_ip_hash and e.created_at > now() - p_window;
