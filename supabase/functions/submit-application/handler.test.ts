@@ -262,10 +262,22 @@ describe('submit-application: rate limit', () => {
   it('counts by hashed IP, never by the raw address', async () => {
     const { deps } = createDeps()
 
-    await handleSubmit(post(validBody(), { 'x-forwarded-for': '198.51.100.23, 10.0.0.1' }), deps)
+    await handleSubmit(post(validBody(), { 'cf-connecting-ip': '198.51.100.23' }), deps)
 
     expect(deps.hashIp).toHaveBeenCalledWith('198.51.100.23')
     expect(deps.registerSubmission).toHaveBeenCalledWith('hash(198.51.100.23)')
+  })
+})
+
+describe('submit-application: rate limit cannot be dodged with a forged header', () => {
+  it('keeps counting the real address when the client invents x-forwarded-for entries', async () => {
+    const { deps } = createDeps()
+
+    await handleSubmit(post(validBody(), { 'x-forwarded-for': '1.1.1.1, 203.0.113.7' }), deps)
+    await handleSubmit(post(validBody(), { 'x-forwarded-for': '2.2.2.2, 203.0.113.7' }), deps)
+
+    expect(deps.registerSubmission).toHaveBeenNthCalledWith(1, 'hash(203.0.113.7)')
+    expect(deps.registerSubmission).toHaveBeenNthCalledWith(2, 'hash(203.0.113.7)')
   })
 })
 

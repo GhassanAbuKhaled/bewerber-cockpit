@@ -25,6 +25,56 @@ describe('readJson', () => {
     expect(await readJson(request(''))).toEqual({ ok: false, reason: 'invalid_json' })
   })
 
+  it('refuses a body by its declared length before reading it', async () => {
+    let read = false
+    // highWaterMark 0: the stream produces nothing until somebody reads it.
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull() {
+          read = true
+          throw new Error('the body must not be read')
+        },
+      },
+      { highWaterMark: 0 },
+    )
+    const req = new Request('https://example.com/fn', {
+      method: 'POST',
+      body,
+      headers: { 'content-length': '5000000' },
+      duplex: 'half',
+    } as RequestInit)
+
+    expect(await readJson(req, 1000)).toEqual({ ok: false, reason: 'too_large' })
+    expect(read).toBe(false)
+  })
+
+  it('stops reading a streamed body as soon as it exceeds the limit', async () => {
+    let chunksSent = 0
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunksSent += 1
+        controller.enqueue(new Uint8Array(400).fill(120)) // endless stream of "x"
+      },
+    })
+    const req = new Request('https://example.com/fn', { method: 'POST', body, duplex: 'half' } as RequestInit)
+
+    expect(await readJson(req, 1000)).toEqual({ ok: false, reason: 'too_large' })
+    expect(chunksSent).toBeLessThan(10)
+  })
+
+  it('reads multi-byte characters correctly across chunk borders', async () => {
+    const bytes = new TextEncoder().encode(JSON.stringify({ name: 'Yıldız Müller' }))
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const byte of bytes) controller.enqueue(new Uint8Array([byte]))
+        controller.close()
+      },
+    })
+    const req = new Request('https://example.com/fn', { method: 'POST', body, duplex: 'half' } as RequestInit)
+
+    expect(await readJson(req)).toEqual({ ok: true, value: { name: 'Yıldız Müller' } })
+  })
+
   it('refuses oversized bodies, counting bytes not characters', async () => {
     expect(await readJson(request(JSON.stringify({ a: 'x'.repeat(200) })), 100)).toEqual({
       ok: false,
@@ -39,12 +89,20 @@ describe('readJson', () => {
 })
 
 describe('clientIp', () => {
-  it('takes the first address of x-forwarded-for', () => {
-    expect(clientIp(request('{}', { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' }))).toBe('203.0.113.7')
+  it('prefers the address the platform reports', () => {
+    const headers = { 'cf-connecting-ip': '203.0.113.7', 'x-real-ip': '203.0.113.8', 'x-forwarded-for': '198.51.100.1' }
+    expect(clientIp(request('{}', headers))).toBe('203.0.113.7')
+    expect(clientIp(request('{}', { 'x-real-ip': '203.0.113.8', 'x-forwarded-for': '198.51.100.1' }))).toBe('203.0.113.8')
   })
 
-  it('falls back to x-real-ip, then to "unknown"', () => {
-    expect(clientIp(request('{}', { 'x-real-ip': '203.0.113.8' }))).toBe('203.0.113.8')
+  it('ignores addresses a client put into x-forwarded-for itself', () => {
+    // The client claims to be 1.2.3.4; the proxy appended the real address.
+    expect(clientIp(request('{}', { 'x-forwarded-for': '1.2.3.4, 203.0.113.7' }))).toBe('203.0.113.7')
+    expect(clientIp(request('{}', { 'x-forwarded-for': '1.2.3.4', 'cf-connecting-ip': '203.0.113.7' }))).toBe('203.0.113.7')
+  })
+
+  it('uses a single x-forwarded-for entry, and "unknown" when there is nothing', () => {
+    expect(clientIp(request('{}', { 'x-forwarded-for': ' 203.0.113.9 ' }))).toBe('203.0.113.9')
     expect(clientIp(request('{}'))).toBe('unknown')
   })
 })
