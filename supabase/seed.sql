@@ -289,31 +289,31 @@ insert into public.applications (
 insert into public.messages (application_id, client_id, channel, body, created_by, created_at) values
   (
     'b0000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'whatsapp',
-    'Hallo Anna, vielen Dank für Ihre Bewerbung als Pflegefachkraft (m/w/d) Intensivstation beim Klinikum Möwenstein. Wann passt Ihnen ein kurzes Telefonat?',
+    E'Hallo Anna, vielen Dank für Ihre Bewerbung als Pflegefachkraft (m/w/d) Intensivstation. Wann passt Ihnen ein kurzes Telefonat?\n\nViele Grüße\nKlinikum Möwenstein',
     'd1000000-0000-4000-8000-000000000001', now() - interval '11 days'
   ),
   (
     'b0000000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'whatsapp',
-    'Hallo Mehmet, vielen Dank für Ihre Bewerbung als Pflegefachkraft (m/w/d) Intensivstation beim Klinikum Möwenstein. Wann passt Ihnen ein kurzes Telefonat?',
+    E'Hallo Mehmet, vielen Dank für Ihre Bewerbung als Pflegefachkraft (m/w/d) Intensivstation. Wann passt Ihnen ein kurzes Telefonat?\n\nViele Grüße\nKlinikum Möwenstein',
     'd1000000-0000-4000-8000-000000000001', now() - interval '8 days'
   ),
   (
     'b0000000-0000-4000-8000-000000000007', '11111111-1111-4111-8111-111111111111', 'whatsapp',
-    'Hallo Fatima, vielen Dank für Ihre Bewerbung als Pflegehelfer:in (m/w/d) Innere Medizin beim Klinikum Möwenstein. Wann passt Ihnen ein kurzes Telefonat?',
+    E'Hallo Fatima, vielen Dank für Ihre Bewerbung als Pflegehelfer:in (m/w/d) Innere Medizin. Wann passt Ihnen ein kurzes Telefonat?\n\nViele Grüße\nKlinikum Möwenstein',
     'd1000000-0000-4000-8000-000000000001', now() - interval '7 days'
   ),
   (
     'b0000000-0000-4000-8000-000000000009', '11111111-1111-4111-8111-111111111111', 'whatsapp',
-    'Hallo Maria, vielen Dank für Ihre Bewerbung als Pflegehelfer:in (m/w/d) Innere Medizin beim Klinikum Möwenstein. Wann passt Ihnen ein kurzes Telefonat?',
+    E'Hallo Maria, vielen Dank für Ihre Bewerbung als Pflegehelfer:in (m/w/d) Innere Medizin. Wann passt Ihnen ein kurzes Telefonat?\n\nViele Grüße\nKlinikum Möwenstein',
     'd1000000-0000-4000-8000-000000000001', now() - interval '19 days'
   ),
   (
     'b0000000-0000-4000-8000-000000000011', '22222222-2222-4222-8222-222222222222', 'whatsapp',
-    'Hallo Petra, vielen Dank für Ihre Bewerbung als Pflegefachkraft (m/w/d) Altenpflege beim Seniorenzentrum Birkengrund. Wann passt Ihnen ein kurzes Telefonat?',
+    E'Hallo Petra, vielen Dank für Ihre Bewerbung als Pflegefachkraft (m/w/d) Altenpflege. Wann passt Ihnen ein kurzes Telefonat?\n\nViele Grüße\nSeniorenzentrum Birkengrund',
     'd2000000-0000-4000-8000-000000000001', now() - interval '10 days'
   ),
   (
     'b0000000-0000-4000-8000-000000000014', '22222222-2222-4222-8222-222222222222', 'whatsapp',
-    'Hallo Thi Lan, vielen Dank für Ihre Bewerbung als Pflegefachkraft (m/w/d) Altenpflege beim Seniorenzentrum Birkengrund. Wann passt Ihnen ein kurzes Telefonat?',
+    E'Hallo Thi Lan, vielen Dank für Ihre Bewerbung als Pflegefachkraft (m/w/d) Altenpflege. Wann passt Ihnen ein kurzes Telefonat?\n\nViele Grüße\nSeniorenzentrum Birkengrund',
     'd2000000-0000-4000-8000-000000000001', now() - interval '6 days'
   );
