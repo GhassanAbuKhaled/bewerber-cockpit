@@ -5,51 +5,18 @@
  * JavaScript of its Code nodes, so the privacy and validation rules are checked
  * without a running n8n.
  */
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { loadWorkflow } from './workflow-file.ts'
 
-interface WorkflowNode {
-  name: string
-  type: string
-  parameters: {
-    jsCode?: string
-    queryParameters?: { parameters: { name: string; value: string }[] }
-  }
-}
+const { raw, node, runCode: runNode } = loadWorkflow('bewerbung-bewerten.json')
 
-const raw = readFileSync(new URL('../../n8n/bewerbung-bewerten.json', import.meta.url), 'utf8')
-// The n8n CLI exports a list with one workflow, the editor a single object.
-const parsed = JSON.parse(raw) as { nodes: WorkflowNode[] } | { nodes: WorkflowNode[] }[]
-const workflow = Array.isArray(parsed) ? parsed[0] : parsed
-
-function node(name: string): WorkflowNode {
-  const found = workflow.nodes.find((candidate) => candidate.name === name)
-  if (!found) throw new Error(`node "${name}" not found in the workflow`)
-  return found
-}
-
-interface Item {
-  json: Record<string, unknown>
-}
-
-/** Runs the code of a Code node the way n8n does: one input item, `return [{ json }]`. */
+/** Runs a Code node with one input item, as this workflow always does. */
 function runCode(name: string, input: unknown, runIndex = 0): Record<string, unknown> {
-  const code = node(name).parameters.jsCode
-  if (!code) throw new Error(`node "${name}" has no code`)
-  // The code comes from the checked-in workflow file of this repository, never from user input.
-  const run = new Function('$input', '$', '$now', '$runIndex', code) as (
-    $input: { first: () => { json: unknown } },
-    $: (nodeName: string) => { first: () => { json: unknown } },
-    $now: { toFormat: (format: string) => string },
-    $runIndex: number,
-  ) => Item[]
-  const items = run(
-    { first: () => ({ json: input }) },
-    () => ({ first: () => ({ json: { body: { event: 'application.created' } } }) }),
-    { toFormat: () => '2026-12-07' },
+  return runNode(name, {
+    input: [input],
+    nodes: { 'Webhook: neue Bewerbung': { body: { event: 'application.created' } } },
     runIndex,
-  )
-  return items[0].json
+  })
 }
 
 // What Supabase returns for the select of "Supabase: Bewerbung laden", plus
