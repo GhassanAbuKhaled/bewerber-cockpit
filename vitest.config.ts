@@ -7,7 +7,7 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      include: ['src/**/*.test.{ts,tsx}', 'supabase/functions/**/*.test.ts'],
+      include: ['src/**/*.test.{ts,tsx}', 'supabase/functions/**/*.test.ts', 'tests/n8n/**/*.test.ts'],
       environment: 'node',
     },
   }),
