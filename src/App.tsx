@@ -35,6 +35,7 @@ export default function App() {
         <Routes>
           <Route element={<PublicLayout />}>
             <Route index element={<JobsPage />} />
+            <Route path="stellen" element={<JobsPage />} />
             <Route path="bewerben/:jobId" element={<ApplyPage />} />
             <Route path="datenschutz" element={<PrivacyPage />} />
             <Route path="login" element={<LoginPage />} />

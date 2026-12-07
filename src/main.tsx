@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AuthProvider } from '@/components/auth-provider'
@@ -19,8 +20,14 @@ createRoot(document.getElementById('root')!).render(
     {isConfigured ? (
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <App />
-          <Toaster position="top-center" richColors />
+          {/*
+            reducedMotion="user": people who ask their system for less motion get fades, no movement.
+            The animation engine itself (LazyMotion) is loaded with the screens that move.
+          */}
+          <MotionConfig reducedMotion="user" transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}>
+            <App />
+          </MotionConfig>
+          <Toaster position="top-center" />
         </AuthProvider>
       </QueryClientProvider>
     ) : (

@@ -1,0 +1,37 @@
+import { cn } from 'cn'
+import { ClockIcon } from 'lucide-react'
+import type { PublicJob } from '@/lib/queries'
+
+interface JobHeaderProps {
+  job: PublicJob
+  variant: 'page' | 'phone'
+  embedded: boolean
+  compact: boolean
+}
+
+/** The petrol band above the short application: which job, where, and how little it takes. */
+export function JobHeader({ job, variant, embedded, compact }: JobHeaderProps) {
+  const small = variant === 'phone'
+  const Heading = embedded ? 'h2' : 'h1'
+  return (
+    <div className="on-petrol shrink-0 bg-petrol-900 text-chalk">
+      <div className={cn('mx-auto w-full max-w-md px-5', small ? 'pt-3 pb-4' : compact ? 'pt-5 pb-5' : 'pt-6 pb-7')}>
+        <Heading className={cn('display', small ? 'text-[1.3125rem]' : compact ? 'text-2xl' : 'text-[2rem]')}>
+          {job.title}
+        </Heading>
+        <p className={cn('text-chalk-muted', small ? 'mt-1 text-sm' : 'mt-2')}>
+          {job.client?.name}, {job.city}
+        </p>
+        {!small && !compact && (
+          <>
+            <p className="mt-4 max-w-prose text-[0.9375rem] leading-relaxed text-chalk/90">{job.description}</p>
+            <p className="mt-4 flex items-center gap-2 text-sm font-medium text-honey">
+              <ClockIcon className="size-4" aria-hidden="true" />
+              Etwa eine Minute. Kein Lebenslauf nötig.
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
