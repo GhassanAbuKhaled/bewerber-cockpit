@@ -8,7 +8,7 @@
  * Order of checks (cheapest and safest first):
  *   1. honeypot     bots are answered with a fake success and nothing is stored
  *   2. validation   zod, the same schema the form uses
- *   3. rate limit   per IP hash, plus a global daily cap
+ *   3. rate limit   per caller, plus a global daily cap
  *   4. job lookup   the job must exist and be active; it decides the tenant
  *   5. insert       status "neu", scoring_status "pending"
  *   6. n8n          best effort; a failure never loses the application
@@ -19,7 +19,7 @@ import {
   fieldErrors,
   type ApplicationInput,
 } from '../_shared/application-schema.ts'
-import { clientIp, json, readJson } from '../_shared/http.ts'
+import { json, readJson } from '../_shared/http.ts'
 import type { TriggerResult } from '../_shared/scoring-webhook.ts'
 
 /** Hidden form field. Humans never see it; bots fill it in. */
@@ -34,14 +34,15 @@ export type NewApplication = Omit<ApplicationInput, 'consent'> & {
 }
 
 export interface SubmitDeps {
+  /** Who is calling, as an anonymous key for the rate limit (a salted hash, never the IP). */
+  rateLimitKey(req: Request): Promise<string>
   /** False when this caller is over the rate limit. */
-  registerSubmission(ipHash: string): Promise<boolean>
+  registerSubmission(rateLimitKey: string): Promise<boolean>
   /** The job, if it exists and is open for applications. */
   findActiveJob(jobId: string): Promise<{ id: string; client_id: string } | null>
   insertApplication(application: NewApplication): Promise<{ id: string }>
   /** Must not throw. */
   triggerScoring(applicationId: string): Promise<TriggerResult>
-  hashIp(ip: string): Promise<string>
   now(): Date
   /** Receives technical details only, never applicant data. */
   log(message: string): void
@@ -84,8 +85,7 @@ export async function handleSubmit(req: Request, deps: SubmitDeps): Promise<Resp
 
   try {
     // 3. Rate limit
-    const ipHash = await deps.hashIp(clientIp(req))
-    if (!(await deps.registerSubmission(ipHash))) {
+    if (!(await deps.registerSubmission(await deps.rateLimitKey(req)))) {
       return json(
         {
           error: 'rate_limited',

@@ -8,17 +8,20 @@
  */
 import { withSupabase } from '@supabase/server'
 import { withCors } from '../_shared/cors.ts'
-import { allowedOrigins, rateLimitSalt, startScoring } from '../_shared/env.ts'
-import { hashIp } from '../_shared/http.ts'
+import { allowedOrigins, rateLimitSalt, startScoring, trustedIpHeader } from '../_shared/env.ts'
+import { clientIp, hashIp } from '../_shared/http.ts'
 import { handleSubmit } from './handler.ts'
 
 export default {
   fetch: withCors(
     withSupabase({ auth: 'publishable', cors: 'disabled', errors: { detailed: false } }, (req, ctx) =>
       handleSubmit(req, {
-        registerSubmission: async (ipHash) => {
+        rateLimitKey: async (request) =>
+          `submit:${await hashIp(clientIp(request, trustedIpHeader()), rateLimitSalt())}`,
+
+        registerSubmission: async (rateLimitKey) => {
           const { data, error } = await ctx.supabaseAdmin.rpc('register_rate_limit_event', {
-            p_bucket: `submit:${ipHash}`,
+            p_bucket: rateLimitKey,
           })
           if (error) throw new Error(`rate limit: ${error.message}`)
           return data === true
@@ -46,7 +49,6 @@ export default {
         },
 
         triggerScoring: (applicationId) => startScoring(applicationId, 'application.created'),
-        hashIp: (ip) => hashIp(ip, rateLimitSalt()),
         now: () => new Date(),
         log: (message) => console.log(`[submit-application] ${message}`),
       }),

@@ -50,7 +50,7 @@ function createDeps(overrides: Partial<SubmitDeps> = {}) {
       return { id: NEW_ID }
     }),
     triggerScoring: vi.fn(async (): Promise<TriggerResult> => ({ ok: true })),
-    hashIp: vi.fn(async (ip: string) => `hash(${ip})`),
+    rateLimitKey: vi.fn(async () => 'submit:test-key'),
     now: () => NOW,
     log: (message) => logs.push(message),
     ...overrides,
@@ -259,25 +259,14 @@ describe('submit-application: rate limit', () => {
     expect(deps.triggerScoring).not.toHaveBeenCalled()
   })
 
-  it('counts by hashed IP, never by the raw address', async () => {
+  it('counts by the anonymous key of the caller', async () => {
     const { deps } = createDeps()
+    const request = post(validBody())
 
-    await handleSubmit(post(validBody(), { 'cf-connecting-ip': '198.51.100.23' }), deps)
+    await handleSubmit(request, deps)
 
-    expect(deps.hashIp).toHaveBeenCalledWith('198.51.100.23')
-    expect(deps.registerSubmission).toHaveBeenCalledWith('hash(198.51.100.23)')
-  })
-})
-
-describe('submit-application: rate limit cannot be dodged with a forged header', () => {
-  it('keeps counting the real address when the client invents x-forwarded-for entries', async () => {
-    const { deps } = createDeps()
-
-    await handleSubmit(post(validBody(), { 'x-forwarded-for': '1.1.1.1, 203.0.113.7' }), deps)
-    await handleSubmit(post(validBody(), { 'x-forwarded-for': '2.2.2.2, 203.0.113.7' }), deps)
-
-    expect(deps.registerSubmission).toHaveBeenNthCalledWith(1, 'hash(203.0.113.7)')
-    expect(deps.registerSubmission).toHaveBeenNthCalledWith(2, 'hash(203.0.113.7)')
+    expect(deps.rateLimitKey).toHaveBeenCalledWith(request)
+    expect(deps.registerSubmission).toHaveBeenCalledWith('submit:test-key')
   })
 })
 

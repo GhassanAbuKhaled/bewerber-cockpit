@@ -19,6 +19,14 @@ export function rateLimitSalt(): string {
   )
 }
 
+/**
+ * Optional secret TRUSTED_IP_HEADER: the one request header this deployment's
+ * proxy is known to overwrite with the real client address.
+ */
+export function trustedIpHeader(): string | undefined {
+  return Deno.env.get('TRUSTED_IP_HEADER')?.trim().toLowerCase() || undefined
+}
+
 /** Calls the n8n workflow with the URL and secret from the Supabase secrets. */
 export function startScoring(applicationId: string, event: ScoringEvent): Promise<TriggerResult> {
   return triggerScoring(

@@ -46,17 +46,23 @@ export async function readJson(req: Request, maxBytes = 10_000): Promise<ParsedB
 /**
  * The caller's IP address. Used only as the key of the rate limit.
  *
- * A client can send any X-Forwarded-For it likes, so the left-most entries of
- * that header are never trusted. Preference:
- *   1. cf-connecting-ip   set by Cloudflare in front of Supabase, overwritten at the edge
- *   2. x-real-ip          set by the platform proxy
- *   3. x-forwarded-for    right-most entry only: the hop our own proxy appended
+ * Every request header can be forged by a client, unless a proxy we control
+ * overwrites it. Which header that is depends on the hosting, so it is
+ * configuration, not guesswork:
+ *
+ *   - `trustedHeader` set (secret TRUSTED_IP_HEADER, e.g. "cf-connecting-ip"):
+ *     only that header counts. Use it when the platform is known to overwrite it.
+ *   - not set: the right-most X-Forwarded-For entry, i.e. the hop appended by
+ *     the proxy directly in front of the function. Entries further left are
+ *     whatever the client claimed and are ignored.
+ *
+ * There is deliberately no fallback from one header to another: a fallback is
+ * exactly what a forged header would exploit.
  */
-export function clientIp(req: Request): string {
-  const fromPlatform =
-    req.headers.get('cf-connecting-ip')?.trim() || req.headers.get('x-real-ip')?.trim()
-  if (fromPlatform) return fromPlatform
-
+export function clientIp(req: Request, trustedHeader?: string): string {
+  if (trustedHeader) {
+    return req.headers.get(trustedHeader)?.trim() || 'unknown'
+  }
   const hops = (req.headers.get('x-forwarded-for') ?? '')
     .split(',')
     .map((hop) => hop.trim())

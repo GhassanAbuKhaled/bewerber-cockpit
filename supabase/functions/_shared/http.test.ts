@@ -89,20 +89,35 @@ describe('readJson', () => {
 })
 
 describe('clientIp', () => {
-  it('prefers the address the platform reports', () => {
-    const headers = { 'cf-connecting-ip': '203.0.113.7', 'x-real-ip': '203.0.113.8', 'x-forwarded-for': '198.51.100.1' }
-    expect(clientIp(request('{}', headers))).toBe('203.0.113.7')
-    expect(clientIp(request('{}', { 'x-real-ip': '203.0.113.8', 'x-forwarded-for': '198.51.100.1' }))).toBe('203.0.113.8')
+  it('uses the hop our own proxy appended to x-forwarded-for', () => {
+    expect(clientIp(request('{}', { 'x-forwarded-for': ' 203.0.113.9 ' }))).toBe('203.0.113.9')
+    expect(clientIp(request('{}', { 'x-forwarded-for': '10.0.0.1, 203.0.113.7' }))).toBe('203.0.113.7')
   })
 
   it('ignores addresses a client put into x-forwarded-for itself', () => {
     // The client claims to be 1.2.3.4; the proxy appended the real address.
     expect(clientIp(request('{}', { 'x-forwarded-for': '1.2.3.4, 203.0.113.7' }))).toBe('203.0.113.7')
-    expect(clientIp(request('{}', { 'x-forwarded-for': '1.2.3.4', 'cf-connecting-ip': '203.0.113.7' }))).toBe('203.0.113.7')
   })
 
-  it('uses a single x-forwarded-for entry, and "unknown" when there is nothing', () => {
-    expect(clientIp(request('{}', { 'x-forwarded-for': ' 203.0.113.9 ' }))).toBe('203.0.113.9')
+  it('ignores forged platform headers when no trusted header is configured', () => {
+    const forged = {
+      'cf-connecting-ip': '1.1.1.1',
+      'x-real-ip': '2.2.2.2',
+      'x-forwarded-for': '3.3.3.3, 203.0.113.7',
+    }
+    expect(clientIp(request('{}', forged))).toBe('203.0.113.7')
+  })
+
+  it('reads only the configured header when one is trusted', () => {
+    const headers = { 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '1.2.3.4, 5.6.7.8' }
+    expect(clientIp(request('{}', headers), 'cf-connecting-ip')).toBe('203.0.113.7')
+  })
+
+  it('does not fall back to another header when the trusted one is missing', () => {
+    expect(clientIp(request('{}', { 'x-forwarded-for': '1.2.3.4' }), 'cf-connecting-ip')).toBe('unknown')
+  })
+
+  it('returns "unknown" when there is nothing to go by', () => {
     expect(clientIp(request('{}'))).toBe('unknown')
   })
 })

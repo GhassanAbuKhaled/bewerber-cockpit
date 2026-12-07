@@ -155,7 +155,7 @@ describe('submit-application (end to end)', () => {
     expect(await storedApplications()).toHaveLength(5)
   })
 
-  it('cannot dodge the rate limit with forged X-Forwarded-For headers', async () => {
+  it('cannot dodge the rate limit with forged IP headers', async () => {
     const { apiUrl, publishableKey } = localStack()
     const statuses: number[] = []
     for (let i = 0; i < 6; i += 1) {
@@ -164,7 +164,10 @@ describe('submit-application (end to end)', () => {
         headers: {
           'Content-Type': 'application/json',
           apikey: publishableKey,
-          'X-Forwarded-For': `198.51.100.${i + 1}`, // a "new" address every time
+          // A "new" address on every attempt, in every header a client could try.
+          'X-Forwarded-For': `198.51.100.${i + 1}`,
+          'CF-Connecting-IP': `198.51.100.${i + 1}`,
+          'X-Real-IP': `198.51.100.${i + 1}`,
         },
         body: JSON.stringify(validBody()),
       })
