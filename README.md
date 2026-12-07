@@ -134,7 +134,7 @@ flowchart LR
 | Automatisierung | n8n, selbst gehostet mit Docker Compose | Workflows „Bewerbung bewerten“ und „Leadflow“ |
 | KI | Claude (Anthropic API) | Bewertung in einem festen JSON-Schema |
 | Reporting | Airtable | Kennzahlen ohne Personendaten |
-| Deployment | GitHub Actions | Prüfen, bauen, veröffentlichen bei jedem Push auf `main` |
+| Deployment | GitHub Actions | Prüfen, dann Seite (GitHub Pages) und Edge Functions (Supabase) veröffentlichen, bei jedem Push auf `main` |
 
 ### Weg einer Bewerbung
 
@@ -237,10 +237,12 @@ Lokale Werte, damit die Dienste sich finden:
    ```
    `TRUSTED_IP_HEADER` braucht das Rate-Limit, siehe
    [Rate-Limit](#rate-limit).
-4. Edge Functions veröffentlichen:
+4. Edge Functions zum ersten Mal veröffentlichen:
    ```bash
    supabase functions deploy
    ```
+   Danach übernimmt das GitHub Actions bei jedem Push auf `main` (siehe
+   Schritt 5).
 5. Im Dashboard unter **Authentication**:
    - **Sign In / Providers:** „Allow new users to sign up“ ausschalten. Es gibt
      nur die Demo-Logins aus den Seed-Daten.
@@ -310,10 +312,15 @@ Start, deshalb erledigt der Befehl beides zusammen.
    | --- | --- |
    | `VITE_SUPABASE_URL` | `https://<projekt-ref>.supabase.co` |
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
+   | `SUPABASE_PROJECT_REF` | `<projekt-ref>` |
 
-   Beide Werte sind öffentlich, sie stehen ohnehin im Browser. Der Secret Key
+   Diese Werte sind öffentlich, sie stehen ohnehin im Browser. Der Secret Key
    gehört nicht hierher.
-4. Unter Actions den Workflow „Prüfen und veröffentlichen“ erneut starten.
+4. Settings → Secrets and variables → Actions → **Secrets**:
+   `SUPABASE_ACCESS_TOKEN`, ein Access Token aus dem Supabase-Dashboard
+   (Account → Access Tokens). Damit veröffentlicht der Workflow die Edge
+   Functions. Der Token gilt für alle Projekte des Kontos.
+5. Unter Actions den Workflow „Prüfen und veröffentlichen“ erneut starten.
 
 Der Basispfad richtet sich nach dem Namen des Repositorys. Heißt es anders,
 passt der Workflow den Pfad von selbst an.
@@ -353,8 +360,9 @@ Ein Tageslimit von 200 Bewertungen über alle Nutzer begrenzt die KI-Kosten der
   Bewerbung nur den Status ändern. Die Bewertung schreibt nur n8n.
 - **Der Browser ruft n8n nie direkt auf.** Nur die Edge Functions kennen die
   Adresse und das Secret des Webhooks.
-- **Secrets stehen nur in Supabase Secrets oder in der lokalen `n8n/.env`.**
-  Im Repository liegen nur Vorlagen: `.env.example`,
+- **Secrets stehen nur in Supabase Secrets, in der lokalen `n8n/.env` oder als
+  GitHub-Actions-Secret** (`SUPABASE_ACCESS_TOKEN`, nur für das Veröffentlichen
+  der Edge Functions). Im Repository liegen nur Vorlagen: `.env.example`,
   `supabase/functions/.env.example`, `n8n/.env.example`.
 - **n8n ist von außen nicht bedienbar:** Der Tunnel lässt nur
   `POST /webhook/…` durch, und der Webhook verlangt das Secret.
@@ -447,7 +455,9 @@ npm run test:integration   # gegen das lokale Supabase (vorher: supabase start, 
 | Leadflow: nur Firmendaten, keine Dubletten, kein E-Mail-Versand | `tests/n8n/leadflow.test.ts` |
 
 GitHub Actions führt Lint, Typecheck und Unit-Tests bei jedem Push aus.
-Veröffentlicht wird nur, wenn alles grün ist.
+Veröffentlicht werden die Seite und die Edge Functions nur, wenn alles grün
+ist. Die n8n-Workflows laufen lokal und werden mit `npm run n8n:import`
+eingespielt.
 
 ## WhatsApp: Stufe 1 und Stufe 2
 

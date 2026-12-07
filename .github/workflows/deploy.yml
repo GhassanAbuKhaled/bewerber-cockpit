@@ -1,6 +1,8 @@
-# Bewerber-Cockpit (Demo): prüfen und auf GitHub Pages veröffentlichen.
+# Bewerber-Cockpit (Demo): prüfen und veröffentlichen.
 #
-# Jeder Push auf main: Lint, Typecheck, Tests -> Build -> GitHub Pages.
+# Jeder Push auf main: Lint, Typecheck, Tests, danach parallel
+#   - Build -> GitHub Pages (die Seite)
+#   - Edge Functions -> Supabase
 # Pull Requests: nur die Prüfungen.
 #
 # Einmalig im Repository einstellen:
@@ -8,8 +10,13 @@
 #   Settings -> Secrets and variables -> Actions -> Variables:
 #     VITE_SUPABASE_URL              https://<projekt>.supabase.co
 #     VITE_SUPABASE_PUBLISHABLE_KEY  sb_publishable_...
-# Beides sind öffentliche Werte (sie stehen ohnehin im Browser), deshalb
-# Variablen und keine Secrets. Der Secret Key gehört niemals hierher.
+#     SUPABASE_PROJECT_REF           <projekt-ref>
+#   Settings -> Secrets and variables -> Actions -> Secrets:
+#     SUPABASE_ACCESS_TOKEN          Access Token aus dem Supabase-Dashboard
+#                                    (Account -> Access Tokens)
+# Die Variablen sind öffentliche Werte (sie stehen ohnehin im Browser bzw. in
+# der Adresse des Projekts). Der Access Token ist geheim, deshalb ein Secret.
+# Der Secret Key des Projekts (sb_secret_...) gehört niemals hierher.
 name: Prüfen und veröffentlichen
 
 on:
@@ -104,3 +111,41 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  functions:
+    name: Edge Functions auf Supabase veröffentlichen
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    # Nie zwei Veröffentlichungen gleichzeitig; eine laufende wird nicht abgebrochen.
+    concurrency:
+      group: supabase-functions
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          # Dieselbe Version wie bei der Einrichtung von Hand.
+          version: 2.98.2
+
+      - name: Konfiguration prüfen
+        run: |
+          fehler=0
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::Das Repository-Secret SUPABASE_ACCESS_TOKEN fehlt (Settings -> Secrets and variables -> Actions -> Secrets)."
+            fehler=1
+          fi
+          if [ -z "$SUPABASE_PROJECT_REF" ]; then
+            echo "::error::Die Repository-Variable SUPABASE_PROJECT_REF fehlt (Settings -> Secrets and variables -> Actions -> Variables)."
+            fehler=1
+          fi
+          exit $fehler
+
+      # Veröffentlicht alle Funktionen unter supabase/functions. Ob eine Funktion
+      # ein Login verlangt (verify_jwt), steht in supabase/config.toml. Die
+      # Secrets der Funktionen (N8N_WEBHOOK_URL usw.) bleiben unverändert.
+      - name: Edge Functions veröffentlichen
+        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
