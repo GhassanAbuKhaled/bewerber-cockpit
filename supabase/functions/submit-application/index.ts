@@ -1,0 +1,56 @@
+/**
+ * Edge Function entrypoint: wires the real dependencies into the pure handler.
+ *
+ * auth: 'publishable'  the public form may call it, but only with this
+ *                      project's publishable key (keeps random scanners out).
+ * supabaseAdmin        writes with the secret key, which exists only here on
+ *                      the server. The browser role cannot insert applications.
+ */
+import { withSupabase } from '@supabase/server'
+import { withCors } from '../_shared/cors.ts'
+import { allowedOrigins, rateLimitSalt, startScoring } from '../_shared/env.ts'
+import { hashIp } from '../_shared/http.ts'
+import { handleSubmit } from './handler.ts'
+
+export default {
+  fetch: withCors(
+    withSupabase({ auth: 'publishable', cors: 'disabled', errors: { detailed: false } }, (req, ctx) =>
+      handleSubmit(req, {
+        registerSubmission: async (ipHash) => {
+          const { data, error } = await ctx.supabaseAdmin.rpc('register_submission', {
+            p_ip_hash: ipHash,
+          })
+          if (error) throw new Error(`register_submission: ${error.message}`)
+          return data === true
+        },
+
+        findActiveJob: async (jobId) => {
+          const { data, error } = await ctx.supabaseAdmin
+            .from('jobs')
+            .select('id, client_id')
+            .eq('id', jobId)
+            .eq('is_active', true)
+            .maybeSingle()
+          if (error) throw new Error(`jobs: ${error.message}`)
+          return data
+        },
+
+        insertApplication: async (application) => {
+          const { data, error } = await ctx.supabaseAdmin
+            .from('applications')
+            .insert(application)
+            .select('id')
+            .single()
+          if (error) throw new Error(`applications: ${error.message}`)
+          return data
+        },
+
+        triggerScoring: (applicationId) => startScoring(applicationId, 'application.created'),
+        hashIp: (ip) => hashIp(ip, rateLimitSalt()),
+        now: () => new Date(),
+        log: (message) => console.log(`[submit-application] ${message}`),
+      }),
+    ),
+    allowedOrigins(),
+  ),
+}

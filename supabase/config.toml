@@ -406,3 +406,17 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 # declarative_schema_path = "./database"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+# ---------------------------------------------------------------------------
+# Edge Functions
+# ---------------------------------------------------------------------------
+
+# Public short application. No user session exists, so the platform JWT check
+# is off; the function itself requires the project's publishable key.
+[functions.submit-application]
+verify_jwt = false
+
+# Dashboard only. The platform rejects calls without a valid user JWT before
+# the function runs, and the function verifies the user again.
+[functions.rescore-application]
+verify_jwt = true
