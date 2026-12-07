@@ -1,0 +1,103 @@
+# Bewerber-Cockpit (Demo): n8n, lokal und selbst gehostet.
+#
+#   Start:   docker compose up -d --wait   (wartet, bis n8n bereit ist)
+#   Stopp:   docker compose down          (Daten bleiben im Volume erhalten)
+#   Tunnel:  docker compose --profile tunnel up -d   (Schritte: siehe README.md)
+#   Logs:    docker compose logs -f n8n
+#
+# Alle Geheimnisse stehen in der Datei .env neben dieser Datei (Vorlage: .env.example).
+# Die .env wird nicht ins Repository eingecheckt.
+
+name: bewerber-cockpit-n8n
+
+services:
+  n8n:
+    # Offizielles Image, feste Version: die Demo verhält sich morgen wie heute.
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-3.4.5}
+    restart: unless-stopped
+    ports:
+      # Nur von diesem Rechner aus erreichbar. Nach außen führt allein der Tunnel.
+      - "127.0.0.1:5678:5678"
+    environment:
+      # --- Betrieb -----------------------------------------------------------
+      GENERIC_TIMEZONE: Europe/Berlin
+      TZ: Europe/Berlin
+      # Öffentliche Adresse (Tunnel). n8n zeigt damit die richtigen Webhook-URLs an.
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-http://localhost:5678/}
+      # Verschlüsselt die in n8n gespeicherten Zugangsdaten.
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Bitte N8N_ENCRYPTION_KEY in n8n/.env setzen}
+      # Die Workflows lesen ihre Geheimnisse aus dieser Umgebung ($env.NAME).
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      # Datensparsamkeit: keine Telemetrie, Ausführungsdaten nach 7 Tagen löschen.
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"
+
+      # --- Geheimnisse und Einstellungen der Workflows ------------------------
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?Bitte N8N_WEBHOOK_SECRET in n8n/.env setzen}
+      SUPABASE_URL: ${SUPABASE_URL:?Bitte SUPABASE_URL in n8n/.env setzen}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?Bitte SUPABASE_SECRET_KEY in n8n/.env setzen}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
+      DASHBOARD_URL: ${DASHBOARD_URL:-http://localhost:5173/bewerber-cockpit/}
+      MAIL_FROM: ${MAIL_FROM:-Bewerber-Cockpit Demo <demo@example.com>}
+      AIRTABLE_TOKEN: ${AIRTABLE_TOKEN:-}
+      AIRTABLE_BASE_ID: ${AIRTABLE_BASE_ID:-}
+      AIRTABLE_TABLE: ${AIRTABLE_TABLE:-Bewerbungen}
+      AIRTABLE_API_URL: ${AIRTABLE_API_URL:-https://api.airtable.com}
+    volumes:
+      # Workflows, Zugangsdaten und das Owner-Konto liegen im Volume.
+      - n8n_data:/home/node/.n8n
+      # Die Workflow-Dateien dieses Ordners, nur lesbar, für den Import.
+      - ./:/import:ro
+    extra_hosts:
+      # Damit n8n auch unter Linux Dienste auf dem eigenen Rechner erreicht
+      # (z. B. ein lokal gestartetes Supabase).
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - mailpit
+    # "Bereit" heißt: Die Datenbank ist eingerichtet. Erst dann darf importiert
+    # werden. `docker compose up -d --wait` wartet darauf.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:5678/healthz/readiness || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 10s
+
+  # Fängt alle E-Mails der Demo ab und zeigt sie unter http://localhost:8025.
+  # Es verlässt keine einzige E-Mail den Rechner.
+  mailpit:
+    image: axllent/mailpit:${MAILPIT_VERSION:-v1.34.1}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  # Türsteher vor dem Tunnel: lässt nur POST /webhook/... zu n8n durch.
+  # Editor, Login und API von n8n sind von außen nicht erreichbar.
+  webhook-proxy:
+    image: caddy:${CADDY_VERSION:-2-alpine}
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - n8n
+
+  # Cloudflare Quick Tunnel: macht die Webhooks ohne Cloudflare-Konto unter einer
+  # zufälligen https://….trycloudflare.com-Adresse erreichbar.
+  # Die Adresse steht im Log:  docker compose logs tunnel
+  # Achtung: Bei jedem Start gibt es eine neue Adresse.
+  tunnel:
+    image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-2026.12.0}
+    profiles: ["tunnel"]
+    restart: "no"
+    command: tunnel --no-autoupdate --url http://webhook-proxy:8080
+    depends_on:
+      - webhook-proxy
+
+volumes:
+  n8n_data:

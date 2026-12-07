@@ -1,0 +1,27 @@
+# Bewerber-Cockpit (Demo): Türsteher vor dem Tunnel.
+#
+# Der Tunnel zeigt auf diesen Proxy, nicht direkt auf n8n. Von außen kommt nur
+# POST /webhook/... durch. Editor, Login und API von n8n bleiben lokal.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	@webhook {
+		method POST
+		path /webhook/*
+	}
+
+	handle @webhook {
+		# Der Aufruf enthält nur ein Ereignis und eine ID.
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy n8n:5678
+	}
+
+	handle {
+		respond 404
+	}
+}
