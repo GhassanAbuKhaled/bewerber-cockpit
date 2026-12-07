@@ -1,75 +1,453 @@
-# React + TypeScript + Vite
+# Bewerber-Cockpit (Demo)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Eine Demo für Recruiting im Gesundheitswesen: Pflegekräfte bewerben sich in
+unter 60 Sekunden ohne Lebenslauf, eine KI sortiert die Bewerbungen vor, und
+die Einrichtung meldet sich mit einem Klick per WhatsApp.
 
-Currently, two official plugins are available:
+> **Demo mit erfundenen Daten.** Einrichtungen, Stellen und Bewerbungen sind
+> frei erfunden. Bitte keine echten Daten eingeben.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Live-Demo: `https://<github-benutzer>.github.io/bewerber-cockpit/`
+- Demo-Login Krankenhaus: `demo.klinik@example.com` / `Demo-Klinik-2026`
+- Demo-Login Pflegeheim: `demo.pflegeheim@example.com` / `Demo-Pflege-2026`
 
-## React Compiler
+## Inhalt
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. [Das Problem](#das-problem)
+2. [Die Lösung](#die-lösung)
+3. [Architektur](#architektur)
+4. [Setup](#setup)
+5. [Sicherheit und DSGVO](#sicherheit-und-dsgvo)
+6. [Tests und Qualität](#tests-und-qualität)
+7. [WhatsApp: Stufe 1 und Stufe 2](#whatsapp-stufe-1-und-stufe-2)
+8. [Nächste Schritte](#nächste-schritte)
+9. [Skript für das Demo-Video (2 Minuten)](#skript-für-das-demo-video-2-minuten)
 
-## Expanding the ESLint configuration
+## Das Problem
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Pflegekräfte sind gefragt und haben wenig Zeit. Zwei Dinge kosten Kliniken und
+Pflegeheime heute Bewerbungen:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- **Die Bewerbung ist zu aufwendig.** Wer am Handy erst einen Lebenslauf
+  hochladen muss, bricht ab.
+- **Die Antwort kommt zu spät.** Bewerbungen liegen tagelang im Postfach. Bis
+  sich jemand meldet, hat die Pflegekraft woanders zugesagt.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Die Lösung
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Schritt | Was passiert |
+| --- | --- |
+| 1. Kurzbewerbung | Öffentliche Seite je Stelle, am Handy in unter 60 Sekunden ausgefüllt, ohne Lebenslauf. Mit DSGVO-Einwilligung. |
+| 2. KI-Bewertung | n8n lässt jede Bewerbung von Claude bewerten: Score 0–100, zwei Sätze Zusammenfassung, Stärken, offene Fragen, Empfehlung. Nur nach fachlichen Kriterien der Stelle (AGG). |
+| 3. Cockpit | Die Einrichtung sieht ihre Bewerbungen mit Score, Filter, Sortierung und Status (Neu, Kontaktiert, Gespräch, Eingestellt, Abgesagt). |
+| 4. Erstkontakt | Ein Klick öffnet WhatsApp mit einem fertigen Text. Der Kontakt wird protokolliert, der Status springt auf „Kontaktiert“. |
+| 5. Reporting | n8n schreibt je Bewertung eine Zeile ohne Personendaten nach Airtable und benachrichtigt die Einrichtung per E-Mail. In der Demo fängt Mailpit alle E-Mails ab. |
 
+Die KI gibt eine Empfehlung. Die Entscheidung trifft immer ein Mensch.
+
+## Architektur
+
+```mermaid
+flowchart LR
+  subgraph B["Browser · GitHub Pages (statische SPA)"]
+    F["Kurzbewerbung<br/>öffentlich"]
+    D["Cockpit<br/>mit Login"]
+  end
+
+  subgraph S["Supabase"]
+    E1["Edge Function<br/>submit-application"]
+    E2["Edge Function<br/>rescore-application"]
+    A["Auth"]
+    DB[("Postgres + RLS")]
+  end
+
+  subgraph L["Eigener Rechner · Docker"]
+    T["Cloudflare Tunnel<br/>+ Proxy: nur /webhook"]
+    N["n8n<br/>Bewerbung bewerten"]
+    M["Mailpit<br/>E-Mail"]
+  end
+
+  KI["Claude API"]
+  AT["Airtable"]
+
+  F -->|"Formular"| E1
+  D -->|"Login"| A
+  D -->|"lesen, Status, löschen"| DB
+  D -->|"Erneut bewerten"| E2
+  E1 -->|"speichert: neu / pending"| DB
+  E1 -->|"Webhook + Secret"| T
+  E2 -->|"Webhook + Secret"| T
+  T --> N
+  N -->|"nur fachliche Angaben"| KI
+  N -->|"Score speichern"| DB
+  N --> M
+  N -->|"Zeile ohne Personendaten"| AT
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+| Baustein | Technik | Aufgabe |
+| --- | --- | --- |
+| Frontend | Vite, React, TypeScript, Tailwind, shadcn/ui | Statische SPA mit HashRouter auf GitHub Pages |
+| Backend | Supabase: Postgres, Auth, Row Level Security, Edge Functions | Daten, Login, Mandantentrennung, Eingang der Bewerbungen |
+| Automatisierung | n8n, selbst gehostet mit Docker Compose | Workflow „Bewerbung bewerten“ |
+| KI | Claude (Anthropic API) | Bewertung in einem festen JSON-Schema |
+| Reporting | Airtable | Kennzahlen ohne Personendaten |
+| Deployment | GitHub Actions | Prüfen, bauen, veröffentlichen bei jedem Push auf `main` |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Weg einer Bewerbung
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+1. Die Pflegekraft sendet das Formular. Der Browser ruft die Edge Function
+   `submit-application` auf, **nie n8n direkt**.
+2. Die Edge Function prüft die Eingaben (zod), den Honeypot und das Rate-Limit
+   und speichert die Bewerbung mit Status `neu` und `scoring_status = pending`.
+3. Sie ruft den n8n-Webhook auf. Adresse und Secret stehen in den Supabase
+   Secrets. Im Aufruf steht nur die ID der Bewerbung.
+4. n8n lädt die fachlichen Angaben, fragt die KI, prüft die Antwort und
+   schreibt Score und Zusammenfassung zurück nach Supabase.
+5. Das Cockpit zeigt „✅ Von n8n bewertet“ mit Zeitstempel.
+
+**Ausfallsicher:** Ist n8n nicht erreichbar, bleibt die Bewerbung trotzdem
+gespeichert. Das Cockpit zeigt „⏳ Bewertung ausstehend“, mit „Erneut bewerten“
+lässt sich die Bewertung nachholen.
+
+### Datenmodell
+
+| Tabelle | Inhalt |
+| --- | --- |
+| `clients` | Einrichtungen (Mandanten) |
+| `jobs` | Stellen mit öffentlichem Text und internen Anforderungen für die KI |
+| `applications` | Kurzbewerbungen mit Einwilligung, Status und KI-Bewertung |
+| `profiles` | Zuordnung Benutzer → Einrichtung, Grundlage der Mandantentrennung |
+| `messages` | Kontaktprotokoll je Bewerbung |
+| `leads` | Arbeitgeber mit offenen Stellen, nur Firmendaten (für den Bonus-Teil „Leadflow“) |
+
+### Ordner
 
 ```
+src/                      Frontend (Seiten, Komponenten, Abfragen)
+supabase/migrations/      Datenmodell, RLS, automatische Löschung
+supabase/functions/       Edge Functions und gemeinsamer Code (zod-Schema, Telefonnummern)
+supabase/seed.sql         Erfundene Demo-Daten und Demo-Logins
+n8n/                      Docker Compose, Workflow-Export, Anleitung
+tests/                    Integrationstests (RLS, Edge Functions) und Workflow-Tests
+.github/workflows/        Prüfen und Veröffentlichen
+```
+
+## Setup
+
+Voraussetzungen: Node.js 24, Docker Desktop, die
+[Supabase CLI](https://supabase.com/docs/guides/cli) und Git.
+
+### 1. Lokal starten
+
+```bash
+npm install
+
+# Supabase lokal (Datenbank mit Migrationen und Demo-Daten)
+supabase start
+cp .env.example .env.local                 # Werte aus `supabase status` eintragen
+
+# Edge Functions
+cp supabase/functions/.env.example supabase/functions/.env
+supabase functions serve --env-file supabase/functions/.env
+
+# n8n (zweites Terminal), Details in n8n/README.md
+cd n8n && cp .env.example .env             # ausfüllen
+docker compose up -d --wait
+
+# Frontend (drittes Terminal)
+npm run dev                                # http://localhost:5173/bewerber-cockpit/
+```
+
+Lokale Werte, damit die Dienste sich finden:
+
+| Datei | Variable | Wert |
+| --- | --- | --- |
+| `supabase/functions/.env` | `N8N_WEBHOOK_URL` | `http://host.docker.internal:5678/webhook/bewerbung-bewerten` |
+| `supabase/functions/.env` und `n8n/.env` | `N8N_WEBHOOK_SECRET` | derselbe selbst erzeugte Wert |
+| `n8n/.env` | `SUPABASE_URL` | `http://host.docker.internal:54321` |
+| `n8n/.env` | `SUPABASE_SECRET_KEY` | Secret Key aus `supabase status` |
+
+### 2. Supabase (gehostet)
+
+1. Unter <https://supabase.com> ein Projekt anlegen, Region **EU (Frankfurt)**.
+2. Projekt verbinden, Datenmodell und Demo-Daten einspielen:
+   ```bash
+   supabase login
+   supabase link --project-ref <projekt-ref>
+   supabase db push --include-seed
+   ```
+3. Secrets für die Edge Functions setzen:
+   ```bash
+   supabase secrets set \
+     N8N_WEBHOOK_URL=https://<tunnel>/webhook/bewerbung-bewerten \
+     N8N_WEBHOOK_SECRET=<derselbe Wert wie in n8n/.env> \
+     ALLOWED_ORIGINS=https://<github-benutzer>.github.io
+   ```
+4. Edge Functions veröffentlichen:
+   ```bash
+   supabase functions deploy
+   ```
+5. Im Dashboard unter **Authentication**:
+   - **Sign In / Providers:** „Allow new users to sign up“ ausschalten. Es gibt
+     nur die Demo-Logins aus den Seed-Daten.
+   - **URL Configuration:** siehe nächster Abschnitt.
+
+**Demo-Daten zurücksetzen:** Den Inhalt von `supabase/seed.sql` im Dashboard im
+SQL Editor ausführen. Das Skript entfernt die Demo-Mandanten und legt sie neu an.
+
+### 3. Supabase Auth: Redirect-URLs
+
+Dashboard → Authentication → URL Configuration:
+
+| Feld | Wert |
+| --- | --- |
+| Site URL | `https://<github-benutzer>.github.io/bewerber-cockpit/` |
+| Redirect URLs | `https://<github-benutzer>.github.io/bewerber-cockpit/**` |
+| Redirect URLs (lokale Entwicklung) | `http://localhost:5173/bewerber-cockpit/**` |
+
+Die Demo meldet mit E-Mail und Passwort an, dafür ist keine Weiterleitung
+nötig. Die Einträge braucht Supabase, sobald E-Mails mit Links verschickt
+werden (Passwort zurücksetzen, Einladung). Lokal stehen die Werte in
+`supabase/config.toml`.
+
+### 4. n8n lokal und Tunnel
+
+Die Schritt-für-Schritt-Anleitung steht in [`n8n/README.md`](n8n/README.md):
+einrichten, starten, stoppen, Workflow importieren und veröffentlichen, Tunnel.
+
+Kurzfassung:
+
+```bash
+cd n8n
+docker compose up -d --wait                    # n8n starten
+# Owner-Konto unter http://localhost:5678 anlegen, dann:
+docker compose exec n8n n8n import:credentials --input=/import/credentials.mailpit.json
+docker compose exec n8n n8n import:workflow --input=/import/bewerbung-bewerten.json
+docker compose exec n8n n8n publish:workflow --id=BewerbungBewerten
+
+docker compose --profile tunnel up -d          # Tunnel starten
+docker compose logs tunnel | grep trycloudflare.com
+```
+
+Die Adresse des Tunnels als Supabase Secret `N8N_WEBHOOK_URL` setzen (Schritt 2.3).
+
+### 5. GitHub Pages
+
+1. Auf GitHub ein öffentliches Repository `bewerber-cockpit` anlegen und pushen:
+   ```bash
+   git remote add origin git@github.com:<github-benutzer>/bewerber-cockpit.git
+   git push -u origin main
+   ```
+2. Settings → Pages → Source: **GitHub Actions**.
+3. Settings → Secrets and variables → Actions → **Variables**:
+
+   | Variable | Wert |
+   | --- | --- |
+   | `VITE_SUPABASE_URL` | `https://<projekt-ref>.supabase.co` |
+   | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
+
+   Beide Werte sind öffentlich, sie stehen ohnehin im Browser. Der Secret Key
+   gehört nicht hierher.
+4. Unter Actions den Workflow „Prüfen und veröffentlichen“ erneut starten.
+
+Der Basispfad richtet sich nach dem Namen des Repositorys. Heißt es anders,
+passt der Workflow den Pfad von selbst an.
+
+### 6. Vor der Demo
+
+1. Supabase-Dashboard öffnen: Projekte im kostenlosen Tarif pausieren nach
+   längerer Inaktivität.
+2. `cd n8n && docker compose --profile tunnel up -d --wait`
+3. Neue Tunnel-Adresse als Secret setzen: `supabase secrets set N8N_WEBHOOK_URL=…`
+4. Eine Testbewerbung absenden und prüfen, dass „✅ Von n8n bewertet“ erscheint.
+
+### Kosten
+
+| Dienst | Kosten |
+| --- | --- |
+| Supabase, GitHub Pages, Airtable | kostenloser Tarif genügt |
+| n8n, Mailpit, Cloudflare Quick Tunnel | kostenlos (selbst gehostet bzw. ohne Konto) |
+| Claude API | nach Verbrauch, geschätzt 1–2 Cent je Bewertung |
+
+Ein Tageslimit von 200 Bewertungen über alle Nutzer begrenzt die KI-Kosten der
+öffentlichen Demo.
+
+## Sicherheit und DSGVO
+
+### Schlüssel und Zugriff
+
+- **Im Browser steht nur der Publishable Key** (früher „anon key“). Der Secret
+  Key liegt nur in Supabase und in der lokalen `n8n/.env`. Der Build bricht ab,
+  wenn ein Secret Key im Bundle landet.
+- **Jeder Datenzugriff läuft über Row Level Security.** Jede Zeile mit
+  Bewerberdaten trägt eine `client_id`. Ein Benutzer sieht nur die Daten seiner
+  Einrichtung. Das Frontend filtert nicht selbst nach Mandant: Die Datenbank
+  entscheidet. Integrationstests prüfen das mit zwei Mandanten.
+- **Rechte so klein wie möglich:** Angemeldete Benutzer dürfen bei einer
+  Bewerbung nur den Status ändern. Die Bewertung schreibt nur n8n.
+- **Der Browser ruft n8n nie direkt auf.** Nur die Edge Functions kennen die
+  Adresse und das Secret des Webhooks.
+- **Secrets stehen nur in Supabase Secrets oder in der lokalen `n8n/.env`.**
+  Im Repository liegen nur Vorlagen: `.env.example`,
+  `supabase/functions/.env.example`, `n8n/.env.example`.
+- **n8n ist von außen nicht bedienbar:** Der Tunnel lässt nur
+  `POST /webhook/…` durch, und der Webhook verlangt das Secret.
+- Die Demo-Logins sind absichtlich öffentlich. Sie zeigen nur erfundene Daten.
+  Selbst registrieren kann sich niemand.
+
+### Eingaben und Missbrauch
+
+- **Validierung auf dem Server:** dasselbe zod-Schema im Browser (schnelle
+  Rückmeldung) und in der Edge Function (das zählt).
+- **Honeypot:** ein unsichtbares Feld, das nur Bots ausfüllen.
+- **CORS:** `ALLOWED_ORIGINS` beschränkt, welche Websites die Edge Functions
+  aus dem Browser aufrufen dürfen.
+- **Prompt Injection:** Der Freitext der Bewerbung wird bereinigt und im Prompt
+  als Angabe markiert, nicht als Anweisung. Die Antwort der KI wird geprüft,
+  bevor etwas gespeichert wird.
+
+### Rate-Limit
+
+| Aktion | Grenze |
+| --- | --- |
+| Kurzbewerbung | 5 in 10 Minuten je Absender |
+| „Erneut bewerten“ | 10 in 10 Minuten je Benutzer |
+| Alles zusammen | 200 am Tag (schützt vor KI-Kosten) |
+
+Der Absender wird über die IP-Adresse erkannt. Gespeichert wird nur ein
+gesalzener Hash, nie die Adresse selbst, und der Zähler wird nach spätestens
+zwei Tagen gelöscht. Standardmäßig zählt der letzte Eintrag von `X-Forwarded-For`. Setzt
+das Hosting einen eigenen Header mit der echten Adresse, kann er als Secret
+`TRUSTED_IP_HEADER` hinterlegt werden. Nach dem ersten Deployment prüfen, ob
+das Limit je Absender greift. Das Tageslimit gilt unabhängig davon.
+
+### DSGVO
+
+- **Einwilligung:** Pflichtfeld im Formular. Der Server speichert Zeitpunkt und
+  Version des Einwilligungstextes (Nachweis nach Art. 7 DSGVO).
+- **Datensparsamkeit:** Das Formular fragt nur ab, was für den Erstkontakt
+  nötig ist. Kein Lebenslauf, kein Geburtsdatum, kein Foto.
+- **KI:** Name, Telefonnummer und E-Mail-Adresse gehen nicht an die KI, nicht
+  in die E-Mail und nicht nach Airtable.
+- **Löschen:** Im Cockpit löscht ein Klick die Bewerbung samt
+  Kontaktprotokoll. Zusätzlich löscht ein täglicher Job (`pg_cron`) alle
+  Bewerbungen nach 6 Monaten.
+- **Keine automatische Entscheidung (Art. 22 DSGVO):** Die KI empfiehlt, ein
+  Mensch entscheidet. Das steht auch im Cockpit.
+- **AGG:** Der Prompt bewertet nur fachliche Kriterien der Stelle. Alter,
+  Geschlecht, Herkunft, Religion, Behinderung, sexuelle Identität und
+  Familienstand dürfen den Score nicht beeinflussen.
+- **Speicherort:** Supabase in der EU. n8n läuft auf dem eigenen Rechner,
+  löscht Ausführungsdaten nach 7 Tagen und sendet keine Telemetrie.
+
+### Für den echten Betrieb noch nötig
+
+Die Demo ist kein fertiges Produkt. Vor echten Bewerberdaten braucht es:
+Verträge zur Auftragsverarbeitung (Supabase, Anthropic, Hosting), eine
+geprüfte Datenschutzerklärung mit Impressum, eine Datenschutz-Folgenabschätzung
+für die KI-Bewertung und persönliche Benutzerkonten statt Demo-Logins.
+
+## Tests und Qualität
+
+```bash
+npm run check              # Lint, Typecheck, Unit-Tests
+npm run test:integration   # gegen das lokale Supabase (vorher: supabase start, functions serve)
+```
+
+| Was | Wo |
+| --- | --- |
+| Telefonnummern nach E.164 | `supabase/functions/_shared/phone.test.ts` |
+| zod-Schema der Kurzbewerbung | `supabase/functions/_shared/application-schema.test.ts` |
+| Edge Functions (Logik) | `supabase/functions/*/handler.test.ts` |
+| Webhook-Aufruf, CORS, IP-Hash | `supabase/functions/_shared/*.test.ts` |
+| WhatsApp-Link und Erstkontakt-Text | `src/lib/whatsapp.test.ts` |
+| Mandantentrennung (RLS) mit zwei Logins | `tests/integration/rls.test.ts` |
+| Edge Functions gegen die echte Datenbank | `tests/integration/functions.test.ts` |
+| n8n-Workflow: Datensparsamkeit, AGG, Prüfung der KI-Antwort | `tests/n8n/bewerbung-bewerten.test.ts` |
+
+GitHub Actions führt Lint, Typecheck und Unit-Tests bei jedem Push aus.
+Veröffentlicht wird nur, wenn alles grün ist.
+
+## WhatsApp: Stufe 1 und Stufe 2
+
+**Stufe 1 (umgesetzt):** Der Button öffnet einen `wa.me`-Link mit einem fertigen
+Text (Vorname, Stelle, Einrichtung). Die Nachricht geht vom eigenen WhatsApp
+der Personalabteilung aus. Die Telefonnummer liegt im Format E.164 vor. Der
+Kontakt wird in `messages` protokolliert, der Status springt auf „Kontaktiert“.
+Das kostet nichts und braucht kein Meta-Konto.
+
+**Stufe 2 (vorbereitet, nicht aktiv):** Versand über die WhatsApp Business
+Cloud API von der Nummer der Einrichtung. Die Schnittstelle steht in
+`supabase/functions/_shared/whatsapp-cloud-api.ts`. Was dafür nötig ist, steht
+unter [Nächste Schritte](#whatsapp-business-api).
+
+## Nächste Schritte
+
+### WhatsApp Business API
+
+1. Meta-Business-Konto verifizieren, WhatsApp-Business-Konto und Nummer anlegen.
+2. Vorlage für den Erstkontakt bei Meta freigeben lassen, zum Beispiel
+   `bewerbung_erstkontakt`. Ein Unternehmen darf ein Gespräch nur mit einer
+   freigegebenen Vorlage beginnen.
+3. Eigene Einwilligung im Formular: „Ich möchte per WhatsApp kontaktiert werden.“
+4. Edge Function `send-whatsapp`, die die vorbereitete Schnittstelle nutzt. Das
+   Zugriffstoken liegt als Supabase Secret vor, nie im Browser.
+5. Webhook von Meta für Zustellstatus und Antworten: Antworten landen als
+   eingehende Nachricht im Kontaktprotokoll.
+
+Damit lässt sich der Erstkontakt automatisch auslösen, sobald der Score über
+einer Schwelle liegt.
+
+### Make als Alternative zu n8n
+
+Der Workflow lässt sich in Make nachbauen. Die Schnittstelle bleibt gleich:
+Supabase ruft einen Webhook mit Secret auf und bekommt den Score zurück in die
+Datenbank geschrieben. Am Frontend ändert sich nichts.
+
+| | n8n (selbst gehostet) | Make |
+| --- | --- | --- |
+| Betrieb | eigener Rechner oder Server | Cloud, kein Hosting nötig |
+| Daten | bleiben auf der eigenen Infrastruktur | laufen über Make, Vertrag zur Auftragsverarbeitung nötig |
+| Kosten | Server | je Operation |
+| Stärke | eigener Code, Export als Datei im Repository | schnell eingerichtet, viele fertige Module |
+
+Make passt, wenn Fachabteilungen Abläufe selbst pflegen sollen. n8n passt, wenn
+Bewerberdaten die eigene Infrastruktur nicht verlassen sollen.
+
+### Hosting auf UpCloud
+
+Für den Dauerbetrieb zieht n8n vom eigenen Rechner auf einen kleinen Server bei
+UpCloud (europäischer Anbieter, Rechenzentrum in Frankfurt):
+
+1. Server mit Docker anlegen, `n8n/docker-compose.yml` übernehmen.
+2. Statt des Tunnels ein Reverse Proxy mit eigener Domain und HTTPS. Der
+   vorhandene `Caddyfile` ist die Grundlage: weiterhin nur `/webhook/…`
+   öffentlich, der Editor nur über VPN oder IP-Freigabe.
+3. Postgres statt SQLite als Datenbank von n8n, tägliche Backups.
+4. Firewall, automatische Sicherheitsupdates, Überwachung mit Alarm bei
+   fehlgeschlagenen Ausführungen.
+
+Damit entfällt die wechselnde Tunnel-Adresse, und die Demo hängt nicht mehr an
+einem laufenden Laptop.
+
+### Weitere Ideen
+
+- Eingangsbestätigung per E-Mail an die Bewerber:innen.
+- Echter E-Mail-Versand an die Einrichtung (SMTP-Zugang in n8n statt Mailpit).
+- Benachrichtigung, wenn eine Bewertung fehlschlägt.
+- Stellen im Cockpit anlegen und bearbeiten.
+
+## Skript für das Demo-Video (2 Minuten)
+
+Vorbereitung: n8n und Tunnel laufen. Offen sind drei Browser-Tabs (Stellenseite
+in Handy-Ansicht, Cockpit-Login, n8n) und Mailpit.
+
+| Zeit | Was ich zeige | Was ich sage |
+| --- | --- | --- |
+| 0:00–0:15 | Stellenseite in Handy-Ansicht | „Pflegekräfte bewerben sich am Handy. Wenn das länger als eine Minute dauert oder die Antwort Tage braucht, sind sie weg. Mein Bewerber-Cockpit löst beides.“ |
+| 0:15–0:40 | Kurzbewerbung ausfüllen und absenden | „Das ist die Kurzbewerbung: kein Lebenslauf, nur die Angaben, die für den Erstkontakt zählen. Die Einwilligung nach DSGVO wird mit Zeitstempel gespeichert. Das dauert unter 60 Sekunden.“ |
+| 0:40–1:00 | Im Cockpit anmelden, neue Bewerbung erscheint, Bewertung öffnen | „Die Einrichtung sieht ihre Bewerbungen im Cockpit. Die neue Bewerbung ist schon bewertet: Score, zwei Sätze Zusammenfassung, Stärken und offene Fragen. Die KI empfiehlt, die Entscheidung trifft ein Mensch.“ |
+| 1:00–1:25 | n8n: grüne Ausführung, Knoten von links nach rechts, dann Mailpit und Airtable | „Bewertet hat das ein n8n-Workflow. Supabase ruft ihn per Webhook mit Secret auf. Die KI bekommt nur fachliche Angaben, keinen Namen, keine Telefonnummer, und bewertet nur nach den Kriterien der Stelle. Die Antwort wird geprüft. Danach gehen eine E-Mail an die Einrichtung und eine Zeile ins Reporting.“ |
+| 1:25–1:40 | Im Cockpit auf „WhatsApp“ klicken, Status und Kontaktprotokoll zeigen | „Ein Klick öffnet WhatsApp mit einem fertigen Text. Der Kontakt wird protokolliert, der Status springt auf Kontaktiert.“ |
+| 1:40–1:52 | Abmelden, als Pflegeheim anmelden, dann „Löschen“ zeigen | „Zur Sicherheit: Jede Einrichtung sieht nur ihre eigenen Daten, das erzwingt die Datenbank. Bewerbungen lassen sich mit einem Klick löschen und verschwinden nach sechs Monaten von selbst.“ |
+| 1:52–2:00 | Architekturdiagramm aus dieser README | „Gebaut mit React, Supabase, n8n und Claude. Nächster Schritt wäre die WhatsApp Business API. Vielen Dank.“ |
