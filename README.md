@@ -7,7 +7,7 @@ die Einrichtung meldet sich mit einem Klick per WhatsApp.
 > **Demo mit erfundenen Daten.** Einrichtungen, Stellen und Bewerbungen sind
 > frei erfunden. Bitte keine echten Daten eingeben.
 
-- Live-Demo: `https://<github-benutzer>.github.io/bewerber-cockpit/`
+- Live-Demo: <https://ghassanabukhaled.github.io/bewerber-cockpit/>
 - Demo-Login Krankenhaus: `demo.klinik@example.com` / `Demo-Klinik-2026`
 - Demo-Login Pflegeheim: `demo.pflegeheim@example.com` / `Demo-Pflege-2026`
 - Demo-Login Agentur (nur Leads): `demo.agentur@example.com` / `Demo-Agentur-2026`
@@ -183,8 +183,11 @@ Lokale Werte, damit die Dienste sich finden:
    supabase secrets set \
      N8N_WEBHOOK_URL=https://<tunnel>/webhook/bewerbung-bewerten \
      N8N_WEBHOOK_SECRET=<derselbe Wert wie in n8n/.env> \
-     ALLOWED_ORIGINS=https://<github-benutzer>.github.io
+     ALLOWED_ORIGINS=https://<github-benutzer>.github.io \
+     TRUSTED_IP_HEADER=cf-connecting-ip
    ```
+   `TRUSTED_IP_HEADER` braucht das Rate-Limit, siehe
+   [Rate-Limit](#rate-limit).
 4. Edge Functions veröffentlichen:
    ```bash
    supabase functions deploy
@@ -320,10 +323,20 @@ Ein Tageslimit von 200 Bewertungen über alle Nutzer begrenzt die KI-Kosten der
 
 Der Absender wird über die IP-Adresse erkannt. Gespeichert wird nur ein
 gesalzener Hash, nie die Adresse selbst, und der Zähler wird nach spätestens
-zwei Tagen gelöscht. Standardmäßig zählt der letzte Eintrag von `X-Forwarded-For`. Setzt
-das Hosting einen eigenen Header mit der echten Adresse, kann er als Secret
-`TRUSTED_IP_HEADER` hinterlegt werden. Nach dem ersten Deployment prüfen, ob
-das Limit je Absender greift. Das Tageslimit gilt unabhängig davon.
+zwei Tagen gelöscht.
+
+Welcher Header die echte Adresse enthält, hängt vom Hosting ab. Deshalb ist es
+eine Einstellung (Secret `TRUSTED_IP_HEADER`) und kein Raten:
+
+- **Gehostetes Supabase:** `TRUSTED_IP_HEADER=cf-connecting-ip`. Am 07.12.2026
+  am Live-Projekt geprüft: Der letzte Eintrag von `X-Forwarded-For` ist dort ein
+  Proxy von Supabase, also für alle Besucher gleich. `cf-connecting-ip` enthält
+  die Adresse des Besuchers. Schickt ein Besucher den Header selbst mit, lehnt
+  Cloudflare die Anfrage ab (403).
+- **Ohne das Secret** (lokal, eigenes Hosting): Es zählt der letzte Eintrag von
+  `X-Forwarded-For`, den der Proxy direkt vor der Funktion anhängt.
+
+Das Tageslimit gilt unabhängig davon.
 
 ### DSGVO
 
