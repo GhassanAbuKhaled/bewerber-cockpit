@@ -6,12 +6,11 @@ import { RequireAuth } from '@/components/require-auth'
 import { ScrollToTop } from '@/components/scroll-to-top'
 import { ApplyPage } from '@/pages/apply-page'
 import { JobsPage } from '@/pages/jobs-page'
-import { LoginPage } from '@/pages/login-page'
 import { NotFoundPage } from '@/pages/not-found-page'
-import { PrivacyPage } from '@/pages/privacy-page'
 
 // Applicants open the short form on their phone, often on mobile data.
-// The dashboard is loaded only for people who log in.
+// Everything they do not need there (cockpit, live demo, login, privacy text) is loaded on demand.
+const LivePage = lazy(() => import('@/pages/live-page').then((module) => ({ default: module.LivePage })))
 const DashboardLayout = lazy(() =>
   import('@/components/dashboard-layout').then((module) => ({ default: module.DashboardLayout })),
 )
@@ -19,6 +18,8 @@ const DashboardHome = lazy(() =>
   import('@/pages/dashboard-home').then((module) => ({ default: module.DashboardHome })),
 )
 const LeadsPage = lazy(() => import('@/pages/leads-page').then((module) => ({ default: module.LeadsPage })))
+const LoginPage = lazy(() => import('@/pages/login-page').then((module) => ({ default: module.LoginPage })))
+const PrivacyPage = lazy(() => import('@/pages/privacy-page').then((module) => ({ default: module.PrivacyPage })))
 
 /**
  * HashRouter: GitHub Pages serves static files only, so the route lives after
@@ -30,8 +31,10 @@ export default function App() {
       <ScrollToTop />
       <Suspense fallback={<PageLoading />}>
         <Routes>
+          {/* Start page: the short application and the cockpit side by side. */}
+          <Route index element={<LivePage />} />
+
           <Route element={<PublicLayout />}>
-            <Route index element={<JobsPage />} />
             <Route path="stellen" element={<JobsPage />} />
             <Route path="bewerben/:jobId" element={<ApplyPage />} />
             <Route path="datenschutz" element={<PrivacyPage />} />
