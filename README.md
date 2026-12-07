@@ -7,7 +7,8 @@ die Einrichtung meldet sich mit einem Klick per WhatsApp.
 > **Demo mit erfundenen Daten.** Einrichtungen, Stellen und Bewerbungen sind
 > frei erfunden. Bitte keine echten Daten eingeben.
 
-- Live-Demo: <https://ghassanabukhaled.github.io/bewerber-cockpit/>
+- Startseite mit Anmeldung: <https://ghassanabukhaled.github.io/bewerber-cockpit/>
+- Live-Demo: <https://ghassanabukhaled.github.io/bewerber-cockpit/#/live>
 - Demo-Login Krankenhaus: `demo.klinik@example.com` / `Demo-Klinik-2026`
 - Demo-Login Pflegeheim: `demo.pflegeheim@example.com` / `Demo-Pflege-2026`
 - Demo-Login Agentur (nur Leads): `demo.agentur@example.com` / `Demo-Agentur-2026`
@@ -54,9 +55,11 @@ Pflegeheime heute Bewerbungen:
 
 Die KI gibt eine Empfehlung. Die Entscheidung trifft immer ein Mensch.
 
-Die Startseite ist die **Live-Demo**: links die Kurzbewerbung in einem Handy,
-rechts das Cockpit der Demo-Klinik. Wer links absendet, sieht die Bewerbung
-rechts ankommen und bewertet werden. Die Stellenliste liegt unter `/#/stellen`.
+Die Startseite ist die **Anmeldung** mit den drei Demo-Zugängen. Von dort
+führt ein Klick zur **Live-Demo** unter `/#/live`: links die Kurzbewerbung in
+einem Handy, rechts das Cockpit der Demo-Klinik. Wer links absendet, sieht die
+Bewerbung rechts ankommen und bewertet werden. Die Stellenliste liegt unter
+`/#/stellen`.
 
 ## Design
 
@@ -566,7 +569,7 @@ einem laufenden Laptop.
 ## Skript für das Demo-Video (2 Minuten)
 
 Vorbereitung: n8n und Tunnel laufen, `npm run demo:reset` für frische Daten.
-Offen sind drei Browser-Tabs (Live-Demo, also die Startseite, n8n, Mailpit).
+Offen sind drei Browser-Tabs (Live-Demo unter `/#/live`, n8n, Mailpit).
 Das Browserfenster ist mindestens 1280 px breit, damit Handy und Cockpit
 nebeneinander stehen.
 

@@ -12,10 +12,13 @@ export function PublicLayout() {
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-3 px-5">
           <Brand to="/" />
           <nav aria-label="Seiten" className="flex items-center gap-1">
+            <Link to="/live" className={`${NAV_LINK} hidden sm:block`}>
+              Live-Demo
+            </Link>
             <Link to="/stellen" className={`${NAV_LINK} hidden sm:block`}>
               Offene Stellen
             </Link>
-            <Link to="/login" className={NAV_LINK}>
+            <Link to="/" className={NAV_LINK}>
               Für Einrichtungen
             </Link>
           </nav>

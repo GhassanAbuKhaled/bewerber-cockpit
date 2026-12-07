@@ -60,11 +60,11 @@ export function CommandPalette({ tone = 'petrol' }: { tone?: 'petrol' | 'light' 
   async function signOut() {
     setOpen(false)
     await supabase.auth.signOut()
-    navigate('/login', { replace: true })
+    navigate('/', { replace: true })
   }
 
   const pages: Array<{ label: string; to: string; icon: LucideIcon; keywords?: string[]; show: boolean }> = [
-    { label: 'Live-Demo', to: '/', icon: RadioIcon, keywords: ['start', 'handy'], show: true },
+    { label: 'Live-Demo', to: '/live', icon: RadioIcon, keywords: ['handy', 'vorführung'], show: true },
     { label: 'Bewerbungen als Liste', to: '/dashboard', icon: LayoutListIcon, keywords: ['cockpit'], show: seesApplications },
     {
       label: 'Bewerbungen als Pipeline',
@@ -76,7 +76,7 @@ export function CommandPalette({ tone = 'petrol' }: { tone?: 'petrol' | 'light' 
     { label: 'Leads', to: '/dashboard/leads', icon: Building2Icon, keywords: ['arbeitgeber', 'personalbedarf'], show: isAgency },
     { label: 'Offene Stellen', to: '/stellen', icon: BriefcaseMedicalIcon, keywords: ['jobs', 'bewerben'], show: true },
     { label: 'Datenschutzhinweise', to: '/datenschutz', icon: ShieldCheckIcon, keywords: ['dsgvo'], show: true },
-    { label: 'Anmelden', to: '/login', icon: LogInIcon, keywords: ['login'], show: !session },
+    { label: 'Anmelden', to: '/', icon: LogInIcon, keywords: ['login', 'start'], show: !session },
   ]
 
   return (

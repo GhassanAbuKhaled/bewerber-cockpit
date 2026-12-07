@@ -245,7 +245,7 @@ export function ApplicationsPage() {
             title="Noch keine Bewerbungen"
             action={
               <Button asChild>
-                <Link to="/">Live-Demo öffnen</Link>
+                <Link to="/live">Live-Demo öffnen</Link>
               </Button>
             }
           >

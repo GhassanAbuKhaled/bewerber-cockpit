@@ -20,7 +20,7 @@ export function DashboardLayout() {
 
   async function signOut() {
     await supabase.auth.signOut()
-    navigate('/login', { replace: true })
+    navigate('/', { replace: true })
   }
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -53,7 +53,7 @@ export function DashboardLayout() {
                   Bewerbungen
                 </NavLink>
               ))}
-            <NavLink to="/" end className={navClass}>
+            <NavLink to="/live" className={navClass}>
               Live-Demo
             </NavLink>
           </nav>

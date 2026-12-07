@@ -95,7 +95,7 @@ for (const size of SIZES.filter((candidate) => !process.env.SHOT_SIZE || candida
   // The radio inputs are visually hidden; a person taps the card around them.
   const choose = (label) => page.locator('label').filter({ hasText: new RegExp(`^${label}$`) }).click()
   const login = async (who) => {
-    await page.goto(`${BASE}#/login`)
+    await page.goto(`${BASE}#/`)
     await page.evaluate(() => localStorage.clear())
     await page.reload()
     await page.locator('#email').fill(LOGINS[who][0])
@@ -111,7 +111,7 @@ for (const size of SIZES.filter((candidate) => !process.env.SHOT_SIZE || candida
 
   // 1. Live demo: send an application and watch it arrive.
   if (wants('live')) {
-    await open('/')
+    await open('/live')
     await shot('live-1-start')
     await page.getByRole('button', { name: 'Beispiel-Bewerbung ausfüllen' }).click()
     await page.waitForTimeout(500)
@@ -219,10 +219,10 @@ for (const size of SIZES.filter((candidate) => !process.env.SHOT_SIZE || candida
 
   // 5. The rest.
   if (wants('misc')) {
-    await page.goto(`${BASE}#/login`)
+    await page.goto(`${BASE}#/`)
     await page.evaluate(() => localStorage.clear())
     await page.reload()
-    await open('/login')
+    await open('/')
     await shot('misc-login', { fullPage: true })
     await open('/datenschutz')
     await shot('misc-datenschutz')

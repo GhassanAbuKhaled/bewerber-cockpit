@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { HashRouter, Route, Routes } from 'react-router'
+import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { PageLoading } from '@/components/page-loading'
 import { PublicLayout } from '@/components/public-layout'
 import { RequireAuth } from '@/components/require-auth'
@@ -31,15 +31,18 @@ export default function App() {
       <ScrollToTop />
       <Suspense fallback={<PageLoading />}>
         <Routes>
-          {/* Start page: the short application and the cockpit side by side. */}
-          <Route index element={<LivePage />} />
-
           <Route element={<PublicLayout />}>
+            {/* Start page: the login with the demo accounts. */}
+            <Route index element={<LoginPage />} />
+            {/* The login used to live here; old links and bookmarks keep working. */}
+            <Route path="login" element={<Navigate to="/" replace />} />
             <Route path="stellen" element={<JobsPage />} />
             <Route path="bewerben/:jobId" element={<ApplyPage />} />
             <Route path="datenschutz" element={<PrivacyPage />} />
-            <Route path="login" element={<LoginPage />} />
           </Route>
+
+          {/* Live demo: the short application and the cockpit side by side. */}
+          <Route path="live" element={<LivePage />} />
 
           <Route
             path="dashboard"

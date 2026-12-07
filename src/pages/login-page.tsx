@@ -1,6 +1,6 @@
-import { BriefcaseBusinessIcon, HospitalIcon, HouseIcon, Loader2Icon, type LucideIcon } from 'lucide-react'
+import { BriefcaseBusinessIcon, HospitalIcon, HouseIcon, Loader2Icon, RadioIcon, type LucideIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -97,40 +97,58 @@ export function LoginPage() {
         </form>
       </div>
 
-      <section aria-labelledby="demo-logins" className="rounded-2xl bg-honey-soft p-5 sm:p-7 md:self-start">
-        <h2 id="demo-logins" className="display text-2xl text-honey-ink">
-          Demo-Zugänge
-        </h2>
-        <p className="mt-2 leading-relaxed text-honey-ink">
-          Zwei Einrichtungen mit erfundenen Bewerbungen. Jede sieht nur ihre eigenen. Die Agentur sieht nur Leads.
-        </p>
-        <div className="mt-5 grid gap-2.5">
-          {DEMO_LOGINS.map((demo) => {
-            const Icon = DEMO_ICONS[demo.key]
-            return (
-              <button
-                key={demo.key}
-                type="button"
-                disabled={pending}
-                onClick={() => {
-                  setEmail(demo.email)
-                  setPassword(demo.password)
-                  void signIn(demo)
-                }}
-                className="focus-ring flex cursor-pointer items-center gap-3.5 rounded-xl border border-honey-ink/15 bg-card p-3.5 text-left transition-colors duration-150 hover:border-petrol-600 disabled:pointer-events-none disabled:opacity-60"
-              >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-petrol-50 text-petrol-700">
-                  <Icon className="size-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-semibold">Als {demo.label} anmelden</span>
-                  <span className="block text-sm text-muted-foreground">{demo.hint}</span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      </section>
+      <div className="space-y-4 md:self-start">
+        <section aria-labelledby="demo-logins" className="rounded-2xl bg-honey-soft p-5 sm:p-7">
+          <h2 id="demo-logins" className="display text-2xl text-honey-ink">
+            Demo-Zugänge
+          </h2>
+          <p className="mt-2 leading-relaxed text-honey-ink">
+            Zwei Einrichtungen mit erfundenen Bewerbungen. Jede sieht nur ihre eigenen. Die Agentur sieht nur Leads.
+          </p>
+          <div className="mt-5 grid gap-2.5">
+            {DEMO_LOGINS.map((demo) => {
+              const Icon = DEMO_ICONS[demo.key]
+              return (
+                <button
+                  key={demo.key}
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    setEmail(demo.email)
+                    setPassword(demo.password)
+                    void signIn(demo)
+                  }}
+                  className="focus-ring flex cursor-pointer items-center gap-3.5 rounded-xl border border-honey-ink/15 bg-card p-3.5 text-left transition-colors duration-150 hover:border-petrol-600 disabled:pointer-events-none disabled:opacity-60"
+                >
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-petrol-50 text-petrol-700">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-semibold">Als {demo.label} anmelden</span>
+                    <span className="block text-sm text-muted-foreground">{demo.hint}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* The start page is the login. The live demo needs no account, so it gets its own way in. */}
+        <Link
+          to="/live"
+          className="on-petrol focus-ring flex items-center gap-3.5 rounded-2xl bg-petrol-900 p-5 text-chalk transition-colors duration-150 hover:bg-petrol-800 sm:px-7"
+        >
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-honey text-petrol-950">
+            <RadioIcon className="size-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-semibold">Live-Demo öffnen</span>
+            <span className="block text-sm text-chalk-muted">
+              Ohne Anmeldung: am Handy bewerben und zusehen, wie die Bewerbung im Cockpit ankommt.
+            </span>
+          </span>
+        </Link>
+      </div>
     </div>
   )
 }

@@ -10,7 +10,7 @@ export function NotFoundPage() {
       <p className="mt-3 text-lg text-muted-foreground">Der Link ist veraltet oder enthält einen Tippfehler.</p>
       <div className="mt-7 flex flex-wrap gap-2">
         <Button asChild size="lg">
-          <Link to="/">Zur Live-Demo</Link>
+          <Link to="/">Zur Startseite</Link>
         </Button>
         <Button asChild size="lg" variant="outline">
           <Link to="/stellen">Offene Stellen ansehen</Link>

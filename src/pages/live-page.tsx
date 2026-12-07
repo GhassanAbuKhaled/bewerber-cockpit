@@ -267,7 +267,7 @@ function CockpitGate({
               Erneut versuchen
             </Button>
             <Button asChild variant="ghost">
-              <Link to="/login">Zur Anmeldung</Link>
+              <Link to="/">Zur Anmeldung</Link>
             </Button>
           </div>
         }
