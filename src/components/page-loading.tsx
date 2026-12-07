@@ -1,9 +1,9 @@
-import { Loader2Icon } from 'lucide-react'
+import { BrandMark } from '@/components/brand'
 
 export function PageLoading() {
   return (
     <div className="flex min-h-dvh items-center justify-center" role="status" aria-label="Wird geladen">
-      <Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
+      <BrandMark className="size-8 animate-sweep text-petrol-700" />
     </div>
   )
 }

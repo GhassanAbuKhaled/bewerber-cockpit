@@ -1,8 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/* Self-hosted font: no request to Google Fonts, no IP address leaves for a font (DSGVO). */
+/* Self-hosted fonts: no request to Google Fonts, no IP address leaves for a font (DSGVO). */
 @import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/hedvig-letters-serif";
 
 /*
  * The demo has one (light) theme. Without this line Tailwind would switch the
@@ -12,13 +13,92 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Colours follow the pens of nursing documentation: early shift writes in
- * blue, late shift in green, night shift in red. Blue acts, green confirms,
- * red warns; the yellow marker flags what is still open.
+ * Design system "Kasack".
+ *
+ * Petrol is the colour of the tunics worn on German wards; it is the calm
+ * main colour. Honey is the one warm accent and always means "look here":
+ * the demo banner, a running AI scoring, something still open. The background
+ * is a quiet linen white. Moss, amber and rust carry the AI recommendation
+ * (einladen, prüfen, absagen) and are never the only signal: the label is
+ * always written out.
  */
+:root {
+  --petrol-950: #06262d;
+  --petrol-900: #0a3540;
+  --petrol-800: #0d4250;
+  --petrol-700: #0f5263;
+  --petrol-600: #1b6a7c;
+  --petrol-300: #9fc3ca;
+  --petrol-200: #c5dde1;
+  --petrol-100: #dcebed;
+  --petrol-50: #eef5f6;
+
+  --ink: #132a30;
+  --ink-muted: #4f6268;
+
+  --linen: #f7f5f1;
+  --linen-200: #efece6;
+  --linen-300: #e3dfd7;
+  /* Text on the petrol stage. */
+  --chalk: #f6f2ea;
+  --chalk-muted: #a9c4c9;
+
+  --honey: #f2b94b;
+  --honey-200: #f9dc9c;
+  --honey-soft: #fdf3d9;
+  --honey-ink: #6a4a00;
+
+  --moss: #1f7a55;
+  --moss-soft: #e2f2ea;
+  --amber: #b97a0e;
+  --rust: #b23b3b;
+  --rust-soft: #fae9e7;
+
+  /* shadcn/ui roles */
+  --background: var(--linen);
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--petrol-700);
+  --primary-foreground: #ffffff;
+  --secondary: var(--petrol-50);
+  --secondary-foreground: var(--petrol-800);
+  --muted: var(--linen-200);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--petrol-50);
+  --accent-foreground: var(--petrol-900);
+  --destructive: var(--rust);
+  --border: var(--linen-300);
+  /* Form controls need a visible edge (3:1 against white). */
+  --input: #7f9195;
+  --ring: var(--petrol-700);
+  --radius: 0.625rem;
+
+  /* Dark enough to read as a placeholder on the page background, not only on white cards. */
+  --sheen-base: var(--linen-300);
+  --sheen-peak: #f1eee9;
+}
+
+/* On the petrol stage the focus ring switches to honey, so it stays visible. */
+.on-petrol {
+  --ring: var(--honey);
+  --sheen-base: rgb(255 255 255 / 0.08);
+  --sheen-peak: rgb(255 255 255 / 0.18);
+}
+
+/* A light surface inside the stage (the phone's screen) gets the petrol ring back. */
+.on-linen {
+  --ring: var(--petrol-700);
+  --sheen-base: var(--linen-300);
+  --sheen-peak: #f1eee9;
+}
+
 @theme inline {
   --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-sans);
+  --font-display: 'Hedvig Letters Serif Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-heading: var(--font-display);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -39,42 +119,72 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-pen-green: #1e7d4f;
-  --color-pen-green-soft: #e3f3ea;
-  --color-pen-red: #c0352b;
-  --color-pen-red-soft: #fbe9e7;
-  --color-marker: #ffe066;
-  --color-marker-soft: #fff6cc;
-  --color-marker-ink: #5c4400;
+  --color-petrol-950: var(--petrol-950);
+  --color-petrol-900: var(--petrol-900);
+  --color-petrol-800: var(--petrol-800);
+  --color-petrol-700: var(--petrol-700);
+  --color-petrol-600: var(--petrol-600);
+  --color-petrol-300: var(--petrol-300);
+  --color-petrol-200: var(--petrol-200);
+  --color-petrol-100: var(--petrol-100);
+  --color-petrol-50: var(--petrol-50);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-linen: var(--linen);
+  --color-linen-200: var(--linen-200);
+  --color-linen-300: var(--linen-300);
+  --color-chalk: var(--chalk);
+  --color-chalk-muted: var(--chalk-muted);
+  --color-honey: var(--honey);
+  --color-honey-200: var(--honey-200);
+  --color-honey-soft: var(--honey-soft);
+  --color-honey-ink: var(--honey-ink);
+  --color-moss: var(--moss);
+  --color-moss-soft: var(--moss-soft);
+  --color-amber: var(--amber);
+  --color-rust: var(--rust);
+  --color-rust-soft: var(--rust-soft);
 
+  /* Radius follows hierarchy: chips and controls small, panels larger, the phone largest. */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-}
+  --radius-2xl: calc(var(--radius) * 2);
 
-:root {
-  --background: #f7f8fa;
-  --foreground: #17203a;
-  --card: #ffffff;
-  --card-foreground: #17203a;
-  --popover: #ffffff;
-  --popover-foreground: #17203a;
-  --primary: #2143b4;
-  --primary-foreground: #ffffff;
-  --secondary: #e8edfb;
-  --secondary-foreground: #1b378f;
-  --muted: #eef0f4;
-  --muted-foreground: #556079;
-  --accent: #e8edfb;
-  --accent-foreground: #1b378f;
-  --destructive: #c0352b;
-  --border: #d9dee8;
-  /* Form controls need a visible edge (3:1 against white). */
-  --input: #8a93a6;
-  --ring: #2143b4;
-  --radius: 0.5rem;
+  /* Shadows are petrol-tinted and reserved for things that float. */
+  --shadow-raised: 0 1px 2px rgb(10 53 64 / 0.06), 0 2px 8px -2px rgb(10 53 64 / 0.08);
+  --shadow-float: 0 2px 4px rgb(10 53 64 / 0.06), 0 16px 40px -12px rgb(10 53 64 / 0.28);
+  --shadow-phone: 0 2px 0 rgb(255 255 255 / 0.08) inset, 0 40px 80px -24px rgb(0 0 0 / 0.55);
+
+  --animate-sheen: sheen 1.8s linear infinite;
+  --animate-sweep: sweep 1.4s linear infinite;
+  --animate-pulse-dot: pulse-dot 2s ease-out infinite;
+
+  @keyframes sheen {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  @keyframes sweep {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes pulse-dot {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 6px transparent;
+    }
+  }
 }
 
 @layer base {
@@ -91,11 +201,78 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    font-optical-sizing: auto;
+  }
+
+  ::selection {
+    background-color: var(--honey-200);
+    color: var(--ink);
   }
 
   /* Numbers in tables and scores line up. */
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/*
+ * Headlines: one weight, set large and tight. The serif is the voice of the
+ * product; everything that is a control or a label stays in the sans.
+ */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+/* One focus style for everything that is not a shadcn control. */
+@utility focus-ring {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+
+  &:focus-visible {
+    outline-color: var(--ring);
+  }
+}
+
+/*
+ * A light sheen that travels across a surface: skeletons and "KI bewertet …".
+ * Not called "shimmer": shadcn/tailwind.css ships a text utility of that name,
+ * and its background-clip would leave a skeleton without any paint.
+ */
+@utility sheen {
+  background-image: linear-gradient(
+    100deg,
+    var(--sheen-base) 35%,
+    var(--sheen-peak) 50%,
+    var(--sheen-base) 65%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-sheen);
+}
+
+/* The same sheen, clipped to the letters. */
+@utility sheen-text {
+  background-image: linear-gradient(100deg, var(--honey-ink) 35%, var(--amber) 50%, var(--honey-ink) 65%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: var(--animate-sheen);
+}
+
+@utility scrollbar-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--linen-300) transparent;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -106,5 +283,11 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  /* Without the sheen the clipped text would have no colour of its own. */
+  .sheen-text {
+    background-image: none;
+    color: var(--honey-ink);
   }
 }
