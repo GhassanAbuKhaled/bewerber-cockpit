@@ -15,9 +15,10 @@ import { PrivacyPage } from '@/pages/privacy-page'
 const DashboardLayout = lazy(() =>
   import('@/components/dashboard-layout').then((module) => ({ default: module.DashboardLayout })),
 )
-const ApplicationsPage = lazy(() =>
-  import('@/pages/applications-page').then((module) => ({ default: module.ApplicationsPage })),
+const DashboardHome = lazy(() =>
+  import('@/pages/dashboard-home').then((module) => ({ default: module.DashboardHome })),
 )
+const LeadsPage = lazy(() => import('@/pages/leads-page').then((module) => ({ default: module.LeadsPage })))
 const ApplicationDetailPage = lazy(() =>
   import('@/pages/application-detail-page').then((module) => ({ default: module.ApplicationDetailPage })),
 )
@@ -47,8 +48,9 @@ export default function App() {
               </RequireAuth>
             }
           >
-            <Route index element={<ApplicationsPage />} />
+            <Route index element={<DashboardHome />} />
             <Route path="bewerbung/:id" element={<ApplicationDetailPage />} />
+            <Route path="leads" element={<LeadsPage />} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />

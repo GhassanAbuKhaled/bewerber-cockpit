@@ -13,8 +13,13 @@
 delete from auth.users
 where id in (
   'd1000000-0000-4000-8000-000000000001',
-  'd2000000-0000-4000-8000-000000000001'
+  'd2000000-0000-4000-8000-000000000001',
+  'd3000000-0000-4000-8000-000000000001'
 );
+
+-- Example leads only. Leads written by a real source are kept.
+delete from public.leads
+where source = 'Beispiel-CSV (erfundene Daten)';
 
 -- Cascades to jobs, applications, messages and profiles.
 delete from public.clients
@@ -31,9 +36,10 @@ insert into public.clients (id, name, type, city, notification_email) values
   ('22222222-2222-4222-8222-222222222222', 'Seniorenzentrum Birkengrund', 'pflegeheim', 'Lübeck', 'personal.birkengrund@example.com');
 
 -- ---------------------------------------------------------------------------
--- Demo logins (one per client)
+-- Demo logins (one per client, plus one for the agency: sees only "Leads")
 --   demo.klinik@example.com      / Demo-Klinik-2026
 --   demo.pflegeheim@example.com  / Demo-Pflege-2026
+--   demo.agentur@example.com     / Demo-Agentur-2026
 -- ---------------------------------------------------------------------------
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -51,6 +57,12 @@ insert into auth.users (
     'authenticated', 'authenticated', 'demo.pflegeheim@example.com',
     extensions.crypt('Demo-Pflege-2026', extensions.gen_salt('bf')), now(),
     '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000', 'd3000000-0000-4000-8000-000000000001',
+    'authenticated', 'authenticated', 'demo.agentur@example.com',
+    extensions.crypt('Demo-Agentur-2026', extensions.gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''
   );
 
 insert into auth.identities (
@@ -63,12 +75,15 @@ select
 from auth.users as u
 where u.id in (
   'd1000000-0000-4000-8000-000000000001',
-  'd2000000-0000-4000-8000-000000000001'
+  'd2000000-0000-4000-8000-000000000001',
+  'd3000000-0000-4000-8000-000000000001'
 );
 
 insert into public.profiles (id, client_id, role, full_name) values
   ('d1000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'kunde', 'Demo Klinikum'),
-  ('d2000000-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 'kunde', 'Demo Seniorenzentrum');
+  ('d2000000-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 'kunde', 'Demo Seniorenzentrum'),
+  -- Agency staff: no client, sees no applicant data, only the leads.
+  ('d3000000-0000-4000-8000-000000000001', null, 'agentur', 'Demo Agentur');
 
 -- ---------------------------------------------------------------------------
 -- Jobs
@@ -317,3 +332,24 @@ insert into public.messages (application_id, client_id, channel, body, created_b
     E'Hallo Thi Lan, vielen Dank für Ihre Bewerbung als Pflegefachkraft (m/w/d) Altenpflege. Wann passt Ihnen ein kurzes Telefonat?\n\nViele Grüße\nSeniorenzentrum Birkengrund',
     'd2000000-0000-4000-8000-000000000001', now() - interval '6 days'
   );
+
+-- ---------------------------------------------------------------------------
+-- Leads (bonus: Mini-Leadflow)
+-- Company data only, all invented. The n8n workflow "Leadflow" reads
+-- n8n/beispiel-stellenanzeigen.csv, updates these rows and adds the rest.
+-- ---------------------------------------------------------------------------
+insert into public.leads
+  (employer_name, city, category, open_positions, need_score, reasoning, source, region, first_seen_at, last_seen_at)
+values
+  ('Elbmarsch Klinikum', 'Hamburg', 'krankenhaus', 5, 84,
+   'Fünf offene Pflegestellen in mehreren Fachbereichen, darunter Intensivpflege: hoher und breiter Bedarf.',
+   'Beispiel-CSV (erfundene Daten)', 'Hamburg', now() - interval '9 days', now() - interval '2 days'),
+  ('Pflegezentrum Alsterblick', 'Hamburg', 'pflegeheim', 3, 66,
+   'Drei offene Stellen für Fach- und Hilfskräfte: spürbarer Bedarf in der Langzeitpflege.',
+   'Beispiel-CSV (erfundene Daten)', 'Hamburg', now() - interval '9 days', now() - interval '2 days'),
+  ('Pflegedienst Hafenkante', 'Hamburg', 'ambulante_pflege', 2, 48,
+   'Zwei offene Stellen im ambulanten Dienst: mittlerer Bedarf.',
+   'Beispiel-CSV (erfundene Daten)', 'Hamburg', now() - interval '5 days', now() - interval '2 days'),
+  ('Praxis am Stadtpark', 'Hamburg', 'sonstige', 1, 18,
+   'Eine einzelne Stelle für eine Medizinische Fachangestellte: geringer Bedarf.',
+   'Beispiel-CSV (erfundene Daten)', 'Hamburg', now() - interval '5 days', now() - interval '2 days');

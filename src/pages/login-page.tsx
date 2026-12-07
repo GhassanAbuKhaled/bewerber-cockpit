@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase'
 const DEMO_LOGINS = [
   { label: 'Klinikum Möwenstein', email: 'demo.klinik@example.com', password: 'Demo-Klinik-2026' },
   { label: 'Seniorenzentrum Birkengrund', email: 'demo.pflegeheim@example.com', password: 'Demo-Pflege-2026' },
+  { label: 'Agentur (Leads)', email: 'demo.agentur@example.com', password: 'Demo-Agentur-2026' },
 ]
 
 export function LoginPage() {
@@ -102,7 +103,7 @@ export function LoginPage() {
             Demo-Zugänge
           </h2>
           <p className="text-sm text-marker-ink">
-            Zwei Einrichtungen mit erfundenen Bewerbungen. Jede sieht nur ihre eigenen.
+            Zwei Einrichtungen mit erfundenen Bewerbungen. Jede sieht nur ihre eigenen. Die Agentur sieht nur Leads.
           </p>
         </div>
         <div className="grid gap-2">

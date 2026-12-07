@@ -27,6 +27,11 @@ export const CLIENT_TYPE_LABELS: Record<string, string> = {
   ambulante_pflege: 'Ambulante Pflege',
 }
 
+export const LEAD_CATEGORY_LABELS: Record<string, string> = {
+  ...CLIENT_TYPE_LABELS,
+  sonstige: 'Sonstige',
+}
+
 export function isStatus(value: string): value is ApplicationStatus {
   return (STATUSES as readonly string[]).includes(value)
 }

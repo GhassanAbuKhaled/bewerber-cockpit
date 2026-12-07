@@ -258,6 +258,35 @@ describe('tenant isolation (authenticated)', () => {
   })
 })
 
+describe('agency staff (role "agentur")', () => {
+  let agentur: SupabaseClient
+
+  beforeAll(async () => {
+    agentur = await userClient('demo.agentur@example.com', 'Demo-Agentur-2026')
+  })
+
+  it('sees the leads', async () => {
+    const { data, error } = await agentur.from('leads').select('id').eq('id', leadId)
+    expect(error).toBeNull()
+    expect(data).toHaveLength(1)
+  })
+
+  it('sees no applicant data of any client', async () => {
+    const applications = await agentur.from('applications').select('id')
+    const messages = await agentur.from('messages').select('id')
+    expect(applications.error).toBeNull()
+    expect(applications.data).toEqual([])
+    expect(messages.data).toEqual([])
+  })
+
+  it('cannot change or delete leads (only the n8n workflow writes them)', async () => {
+    const update = await agentur.from('leads').update({ need_score: 100 }).eq('id', leadId)
+    expect(update.error?.code).toBe(PERMISSION_DENIED)
+    const removal = await agentur.from('leads').delete().eq('id', leadId)
+    expect(removal.error?.code).toBe(PERMISSION_DENIED)
+  })
+})
+
 describe('log_contact', () => {
   it('logs the message and moves a new application to "kontaktiert"', async () => {
     const appId = await createApplication(admin, DEMO.klinik)
