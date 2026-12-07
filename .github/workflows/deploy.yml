@@ -1,0 +1,106 @@
+# Bewerber-Cockpit (Demo): prüfen und auf GitHub Pages veröffentlichen.
+#
+# Jeder Push auf main: Lint, Typecheck, Tests -> Build -> GitHub Pages.
+# Pull Requests: nur die Prüfungen.
+#
+# Einmalig im Repository einstellen:
+#   Settings -> Pages -> Source: "GitHub Actions"
+#   Settings -> Secrets and variables -> Actions -> Variables:
+#     VITE_SUPABASE_URL              https://<projekt>.supabase.co
+#     VITE_SUPABASE_PUBLISHABLE_KEY  sb_publishable_...
+# Beides sind öffentliche Werte (sie stehen ohnehin im Browser), deshalb
+# Variablen und keine Secrets. Der Secret Key gehört niemals hierher.
+name: Prüfen und veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, Typecheck, Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  build:
+    name: Build
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      # GitHub Pages liefert die Seite unter /<repository>/ aus.
+      VITE_BASE: /${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Konfiguration prüfen
+        run: |
+          fehler=0
+          for name in VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Die Repository-Variable $name fehlt (Settings -> Secrets and variables -> Actions -> Variables)."
+              fehler=1
+            fi
+          done
+          case "$VITE_SUPABASE_PUBLISHABLE_KEY" in
+            sb_secret_*)
+              echo "::error::VITE_SUPABASE_PUBLISHABLE_KEY enthält einen Secret Key. In den Browser gehört nur der Publishable Key."
+              fehler=1
+              ;;
+          esac
+          exit $fehler
+
+      - run: npm run build
+
+      - name: Sicherstellen, dass kein Secret Key im Bundle steht
+        run: |
+          # Gesucht wird ein echter Schlüsselwert. Das bloße Präfix "sb_secret_"
+          # steht als Text in supabase-js und ist kein Fund.
+          if grep -rqE "sb_secret_[A-Za-z0-9_-]{16,}" dist; then
+            echo "::error::Im Build wurde ein Secret Key gefunden. Veröffentlichung abgebrochen."
+            exit 1
+          fi
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    name: Auf GitHub Pages veröffentlichen
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # Nie zwei Veröffentlichungen gleichzeitig; eine laufende wird nicht abgebrochen.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
