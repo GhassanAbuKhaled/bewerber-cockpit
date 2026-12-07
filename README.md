@@ -12,18 +12,25 @@ die Einrichtung meldet sich mit einem Klick per WhatsApp.
 - Demo-Login Pflegeheim: `demo.pflegeheim@example.com` / `Demo-Pflege-2026`
 - Demo-Login Agentur (nur Leads): `demo.agentur@example.com` / `Demo-Agentur-2026`
 
+![Live-Demo: links die Kurzbewerbung im Handy, rechts das Cockpit der Klinik mit der neuen Bewerbung](docs/screenshots/live-demo.png)
+
+| Pipeline mit Drag-and-drop | Bewerbung im Detail |
+| --- | --- |
+| ![Pipeline-Board mit den Spalten Neu, Kontaktiert, Gespräch, Eingestellt und Abgesagt](docs/screenshots/pipeline.png) | ![Seitenleiste einer Bewerbung mit KI-Zusammenfassung, Stärken, offenen Fragen und WhatsApp-Button](docs/screenshots/bewerbung-detail.png) |
+
 ## Inhalt
 
 1. [Das Problem](#das-problem)
 2. [Die Lösung](#die-lösung)
-3. [Architektur](#architektur)
-4. [Setup](#setup)
-5. [Sicherheit und DSGVO](#sicherheit-und-dsgvo)
-6. [Tests und Qualität](#tests-und-qualität)
-7. [WhatsApp: Stufe 1 und Stufe 2](#whatsapp-stufe-1-und-stufe-2)
-8. [Bonus: Mini-Leadflow](#bonus-mini-leadflow)
-9. [Nächste Schritte](#nächste-schritte)
-10. [Skript für das Demo-Video (2 Minuten)](#skript-für-das-demo-video-2-minuten)
+3. [Design](#design)
+4. [Architektur](#architektur)
+5. [Setup](#setup)
+6. [Sicherheit und DSGVO](#sicherheit-und-dsgvo)
+7. [Tests und Qualität](#tests-und-qualität)
+8. [WhatsApp: Stufe 1 und Stufe 2](#whatsapp-stufe-1-und-stufe-2)
+9. [Bonus: Mini-Leadflow](#bonus-mini-leadflow)
+10. [Nächste Schritte](#nächste-schritte)
+11. [Skript für das Demo-Video (2 Minuten)](#skript-für-das-demo-video-2-minuten)
 
 ## Das Problem
 
@@ -39,13 +46,44 @@ Pflegeheime heute Bewerbungen:
 
 | Schritt | Was passiert |
 | --- | --- |
-| 1. Kurzbewerbung | Öffentliche Seite je Stelle, am Handy in unter 60 Sekunden ausgefüllt, ohne Lebenslauf. Mit DSGVO-Einwilligung. |
+| 1. Kurzbewerbung | Öffentliche Seite je Stelle, am Handy in drei kurzen Schritten und unter 60 Sekunden ausgefüllt, ohne Lebenslauf. Mit DSGVO-Einwilligung. |
 | 2. KI-Bewertung | n8n lässt jede Bewerbung von Claude bewerten: Score 0–100, zwei Sätze Zusammenfassung, Stärken, offene Fragen, Empfehlung. Nur nach fachlichen Kriterien der Stelle (AGG). |
-| 3. Cockpit | Die Einrichtung sieht ihre Bewerbungen mit Score, Filter, Sortierung und Status (Neu, Kontaktiert, Gespräch, Eingestellt, Abgesagt). |
-| 4. Erstkontakt | Ein Klick öffnet WhatsApp mit einem fertigen Text. Der Kontakt wird protokolliert, der Status springt auf „Kontaktiert“. |
+| 3. Cockpit | Die Einrichtung sieht ihre Bewerbungen live, mit Kennzahlen, Score-Ring und KI-Zusammenfassung: als Liste mit Filter und Sortierung oder als Pipeline (Neu, Kontaktiert, Gespräch, Eingestellt, Abgesagt), in der eine Karte per Drag-and-drop den Status wechselt. |
+| 4. Erstkontakt | Ein Klick in der Detailansicht öffnet WhatsApp mit einem fertigen Text. Der Kontakt wird protokolliert und erscheint im Verlauf, der Status springt auf „Kontaktiert“. |
 | 5. Reporting | n8n schreibt je Bewertung eine Zeile ohne Personendaten nach Airtable und benachrichtigt die Einrichtung per E-Mail. In der Demo fängt Mailpit alle E-Mails ab. |
 
 Die KI gibt eine Empfehlung. Die Entscheidung trifft immer ein Mensch.
+
+Die Startseite ist die **Live-Demo**: links die Kurzbewerbung in einem Handy,
+rechts das Cockpit der Demo-Klinik. Wer links absendet, sieht die Bewerbung
+rechts ankommen und bewertet werden. Die Stellenliste liegt unter `/#/stellen`.
+
+## Design
+
+Das Designsystem heißt „Kasack“, nach dem Oberteil der Pflegekleidung.
+
+- **Farben:** Petrol (`#0f5263`) ist die ruhige Hauptfarbe, Honig (`#f2b94b`)
+  der einzige warme Akzent für alles, was Aufmerksamkeit braucht, Leinenweiß
+  (`#f7f5f1`) der Hintergrund. Moos, Bernstein und Rost tragen die Empfehlung
+  der KI und stehen nie ohne Beschriftung.
+- **Schrift:** Überschriften in Hedvig Letters Serif, Text und Bedienelemente
+  in Atkinson Hyperlegible Next, einer Schrift, die für gute Lesbarkeit
+  entwickelt wurde. Beide liegen über fontsource im Bundle, es geht kein Aufruf
+  an Google Fonts.
+- **Bewegung:** nur als Antwort auf ein Ereignis (neue Bewerbung, Score,
+  Statuswechsel), 150 bis 300 ms, ohne Federn. Der Score-Ring nimmt sich als
+  einzige Ausnahme 650 ms. `prefers-reduced-motion` schaltet Bewegung ab.
+- **Bedienung:** alles per Tastatur, auch das Verschieben im Pipeline-Board.
+  Strg/⌘ + K öffnet die Befehlspalette (Bewerbungen suchen, Seiten wechseln).
+  Sichtbarer Fokus, Kontraste nach WCAG AA, Formulare mit echten Labels.
+- **Zustände:** Skelette beim Laden, Hinweise für leere Listen, Toasts mit
+  „Rückgängig“ nach einem Statuswechsel.
+- **Tempo:** Die Kurzbewerbung zeigt zuerst die Stelle und holt das Formular
+  direkt danach. Cockpit, Live-Demo und Login werden erst geladen, wenn sie
+  jemand öffnet.
+
+Die Screenshots erzeugt `node scripts/screenshots.mjs` gegen das lokale Setup
+(alle wichtigen Ansichten in 390 px und 1440 px).
 
 ## Architektur
 
@@ -105,11 +143,17 @@ flowchart LR
    Secrets. Im Aufruf steht nur die ID der Bewerbung.
 4. n8n lädt die fachlichen Angaben, fragt die KI, prüft die Antwort und
    schreibt Score und Zusammenfassung zurück nach Supabase.
-5. Das Cockpit zeigt „✅ Von n8n bewertet“ mit Zeitstempel.
+5. Supabase Realtime meldet dem Cockpit, dass sich etwas geändert hat. Die
+   neue Bewerbung gleitet in die Liste, zeigt „KI bewertet …“ und danach den
+   Score-Ring mit „Von n8n bewertet“ und Zeitstempel.
 
 **Ausfallsicher:** Ist n8n nicht erreichbar, bleibt die Bewerbung trotzdem
-gespeichert. Das Cockpit zeigt „⏳ Bewertung ausstehend“, mit „Erneut bewerten“
-lässt sich die Bewertung nachholen.
+gespeichert. Nach 20 Sekunden zeigt das Cockpit „Bewertung ausstehend“, mit
+„Erneut bewerten“ lässt sich die Bewertung nachholen.
+
+**Realtime ist nur ein Signal:** Das Cockpit liest keine Daten aus dem
+Ereignis, sondern lädt die Liste neu über die Data API, also durch RLS. Fällt
+Realtime aus, aktualisiert sich die Liste trotzdem alle paar Sekunden.
 
 ### Datenmodell
 
@@ -130,7 +174,8 @@ supabase/migrations/      Datenmodell, RLS, automatische Löschung
 supabase/functions/       Edge Functions und gemeinsamer Code (zod-Schema, Telefonnummern)
 supabase/seed.sql         Erfundene Demo-Daten und Demo-Logins
 n8n/                      Docker Compose, Workflow-Export, Anleitung
-scripts/                  Hilfsskript für den Tunnel (npm run tunnel:start)
+scripts/                  Tunnel (npm run tunnel:start) und Screenshots (node scripts/screenshots.mjs)
+docs/screenshots/         Screenshots für diese README
 tests/                    Integrationstests (RLS, Edge Functions) und Workflow-Tests
 .github/workflows/        Prüfen und Veröffentlichen
 ```
@@ -197,6 +242,12 @@ Lokale Werte, damit die Dienste sich finden:
    - **Sign In / Providers:** „Allow new users to sign up“ ausschalten. Es gibt
      nur die Demo-Logins aus den Seed-Daten.
    - **URL Configuration:** siehe nächster Abschnitt.
+
+**Live-Aktualisierung:** Die Migration `…_realtime_applications.sql` nimmt die
+Tabelle `applications` in die Publication `supabase_realtime` auf (nur INSERT
+und UPDATE). Auf einem Projekt, das schon vorher eingerichtet war, reicht dafür
+ein `supabase db push`. Ohne die Migration funktioniert das Cockpit weiter, neue
+Bewerbungen erscheinen dann erst nach einigen Sekunden.
 
 **Demo-Daten zurücksetzen:** `npm run demo:reset` führt `supabase/seed.sql` auf
 dem verknüpften Projekt aus. Das Skript entfernt die Demo-Mandanten samt ihrer
@@ -270,7 +321,8 @@ passt der Workflow den Pfad von selbst an.
    längerer Inaktivität. Bei Bedarf `npm run demo:reset` für frische Demo-Daten.
 2. `npm run tunnel:start` (startet auch n8n und meldet die neue Tunnel-Adresse
    an Supabase).
-3. Eine Testbewerbung absenden und prüfen, dass „✅ Von n8n bewertet“ erscheint.
+3. Auf der Live-Demo-Seite eine Beispiel-Bewerbung absenden und prüfen, dass
+   rechts der Score-Ring mit „Von n8n bewertet“ erscheint.
 
 ### Kosten
 
@@ -384,6 +436,8 @@ npm run test:integration   # gegen das lokale Supabase (vorher: supabase start, 
 | Edge Functions (Logik) | `supabase/functions/*/handler.test.ts` |
 | Webhook-Aufruf, CORS, IP-Hash | `supabase/functions/_shared/*.test.ts` |
 | WhatsApp-Link und Erstkontakt-Text | `src/lib/whatsapp.test.ts` |
+| Kennzahlen, Verlauf, 20-Sekunden-Uhr der Bewertung, Beispiel-Bewerbungen | `src/lib/{kpis,timeline,scoring-clock,sample-applicants}.test.ts` |
+| Du-Ansprache der Fehlermeldungen im Formular | `src/lib/informal.test.ts` |
 | Mandantentrennung (RLS) mit zwei Logins | `tests/integration/rls.test.ts` |
 | Edge Functions gegen die echte Datenbank | `tests/integration/functions.test.ts` |
 | n8n-Workflow: Datensparsamkeit, AGG, Prüfung der KI-Antwort | `tests/n8n/bewerbung-bewerten.test.ts` |
@@ -511,15 +565,21 @@ einem laufenden Laptop.
 
 ## Skript für das Demo-Video (2 Minuten)
 
-Vorbereitung: n8n und Tunnel laufen. Offen sind drei Browser-Tabs (Stellenseite
-in Handy-Ansicht, Cockpit-Login, n8n) und Mailpit.
+Vorbereitung: n8n und Tunnel laufen, `npm run demo:reset` für frische Daten.
+Offen sind drei Browser-Tabs (Live-Demo, also die Startseite, n8n, Mailpit).
+Das Browserfenster ist mindestens 1280 px breit, damit Handy und Cockpit
+nebeneinander stehen.
 
 | Zeit | Was ich zeige | Was ich sage |
 | --- | --- | --- |
-| 0:00–0:15 | Stellenseite in Handy-Ansicht | „Pflegekräfte bewerben sich am Handy. Wenn das länger als eine Minute dauert oder die Antwort Tage braucht, sind sie weg. Mein Bewerber-Cockpit löst beides.“ |
-| 0:15–0:40 | Kurzbewerbung ausfüllen und absenden | „Das ist die Kurzbewerbung: kein Lebenslauf, nur die Angaben, die für den Erstkontakt zählen. Die Einwilligung nach DSGVO wird mit Zeitstempel gespeichert. Das dauert unter 60 Sekunden.“ |
-| 0:40–1:00 | Im Cockpit anmelden, neue Bewerbung erscheint, Bewertung öffnen | „Die Einrichtung sieht ihre Bewerbungen im Cockpit. Die neue Bewerbung ist schon bewertet: Score, zwei Sätze Zusammenfassung, Stärken und offene Fragen. Die KI empfiehlt, die Entscheidung trifft ein Mensch.“ |
-| 1:00–1:25 | n8n: grüne Ausführung, Knoten von links nach rechts, dann Mailpit und Airtable | „Bewertet hat das ein n8n-Workflow. Supabase ruft ihn per Webhook mit Secret auf. Die KI bekommt nur fachliche Angaben, keinen Namen, keine Telefonnummer, und bewertet nur nach den Kriterien der Stelle. Die Antwort wird geprüft. Danach gehen eine E-Mail an die Einrichtung und eine Zeile ins Reporting.“ |
-| 1:25–1:40 | Im Cockpit auf „WhatsApp“ klicken, Status und Kontaktprotokoll zeigen | „Ein Klick öffnet WhatsApp mit einem fertigen Text. Der Kontakt wird protokolliert, der Status springt auf Kontaktiert.“ |
-| 1:40–1:52 | Abmelden, als Pflegeheim anmelden, dann „Löschen“ zeigen | „Zur Sicherheit: Jede Einrichtung sieht nur ihre eigenen Daten, das erzwingt die Datenbank. Bewerbungen lassen sich mit einem Klick löschen und verschwinden nach sechs Monaten von selbst.“ |
-| 1:52–2:00 | Architekturdiagramm aus dieser README | „Gebaut mit React, Supabase, n8n und Claude. Nächster Schritt wäre die WhatsApp Business API. Vielen Dank.“ |
+| 0:00–0:15 | Live-Demo-Seite: links das Handy, rechts das Cockpit | „Pflegekräfte bewerben sich am Handy. Dauert das länger als eine Minute oder kommt die Antwort erst nach Tagen, sind sie weg. Links sehen Sie die Kurzbewerbung, rechts das Cockpit der Klinik. Beides läuft live.“ |
+| 0:15–0:35 | „Beispiel-Bewerbung ausfüllen“ klicken, die drei Schritte durchgehen, Einwilligung anhaken, absenden | „Drei kurze Schritte, kein Lebenslauf, nur die Angaben, die für den Erstkontakt zählen. Die Einwilligung nach DSGVO wird mit Zeitstempel gespeichert.“ |
+| 0:35–0:55 | Rechts: Die Bewerbung gleitet in die Liste, „KI bewertet …“, dann erscheint der Score-Ring | „Die Bewerbung ist sofort im Cockpit. Jetzt bewertet die KI, und da ist das Ergebnis: Score, zwei Sätze Zusammenfassung, eine Empfehlung. Die Entscheidung trifft ein Mensch.“ |
+| 0:55–1:15 | n8n: grüne Ausführung, Knoten von links nach rechts, dann Mailpit und Airtable | „Bewertet hat das ein n8n-Workflow. Supabase ruft ihn per Webhook mit Secret auf. Die KI bekommt nur fachliche Angaben, keinen Namen, keine Telefonnummer, und bewertet nur nach den Kriterien der Stelle. Danach gehen eine E-Mail an die Einrichtung und eine Zeile ins Reporting.“ |
+| 1:15–1:35 | Zurück zur Live-Demo, die neue Bewerbung anklicken: Seitenleiste mit Stärken, offenen Fragen und Verlauf. „Per WhatsApp kontaktieren“ klicken | „Ein Klick auf die Bewerbung zeigt Stärken, offene Fragen und den Verlauf. Noch ein Klick öffnet WhatsApp mit einem fertigen Text. Der Kontakt wird protokolliert, der Status springt auf Kontaktiert.“ |
+| 1:35–1:50 | „Cockpit öffnen“, auf „Pipeline“ umschalten, eine Karte nach „Gespräch“ ziehen. Dann Strg/⌘ + K und einen Namen tippen | „Dieselben Bewerbungen als Pipeline: Karte ziehen, Status geändert. Mit Strg K finde ich jede Bewerbung sofort.“ |
+| 1:50–2:00 | Abmelden, als Pflegeheim anmelden (andere Bewerbungen), dann das Architekturdiagramm aus dieser README | „Jede Einrichtung sieht nur ihre eigenen Daten, das erzwingt die Datenbank. Gebaut mit React, Supabase, n8n und Claude. Vielen Dank.“ |
+
+Läuft n8n während der Aufnahme nicht, bleibt die Demo ruhig: Die Zeile zeigt
+nach 20 Sekunden „Bewertung ausstehend“, und „Erneut bewerten“ in der
+Seitenleiste holt die Bewertung nach.
