@@ -6,20 +6,20 @@
 import { describe, expect, it } from 'vitest'
 import { loadWorkflow } from './workflow-file.ts'
 
-const { raw, nodes, runCode } = loadWorkflow('leadflow.json')
+const { raw, nodes, node, runCodeAll } = loadWorkflow('leadflow.json')
 
 interface Employer {
-  nr: number
   name: string
   ort: string
   offene_stellen: number
   stellen: string[]
 }
 
+/** One item per employer, as "Arbeitgeber gruppieren" puts it out. */
 interface Grouped {
   quelle: string
   region: string
-  arbeitgeber: Employer[]
+  arbeitgeber: Employer
 }
 
 // Rows as the CSV node delivers them. The extra columns stand for personal
@@ -40,9 +40,11 @@ const ADS = [
   { arbeitgeber: '', ort: 'Hamburg', titel: 'Ohne Arbeitgeber' },
 ]
 
-function group(ads: unknown[] = ADS): Grouped {
-  return runCode('Arbeitgeber gruppieren', { input: ads }) as unknown as Grouped
+function group(ads: unknown[] = ADS): Grouped[] {
+  return runCodeAll('Arbeitgeber gruppieren', { input: ads }) as unknown as Grouped[]
 }
+
+const employers = (ads?: unknown[]) => group(ads).map((item) => item.arbeitgeber)
 
 interface AiRequest {
   system: string
@@ -50,24 +52,30 @@ interface AiRequest {
   output_config: { format: { type: string; schema: { required: string[]; additionalProperties: boolean } } }
 }
 
-function buildRequest(): AiRequest {
-  return runCode('Prompt bauen', { input: [group()] }).anfrage as AiRequest
+function buildRequests(): AiRequest[] {
+  return runCodeAll('Prompt bauen', { input: group() }).map((item) => item.anfrage as AiRequest)
 }
 
-const GOOD_LEADS = [
-  { nr: 1, kategorie: 'krankenhaus', bedarf_score: 78, begruendung: 'Drei Pflegestellen, darunter eine Leitungsstelle.' },
-  { nr: 2, kategorie: 'ambulante_pflege', bedarf_score: 30, begruendung: 'Eine offene Pflegestelle.' },
+// One answer per employer, in the order of the grouping.
+const GOOD_ANSWERS = [
+  { kategorie: 'krankenhaus', bedarf_score: 78, begruendung: 'Drei Pflegestellen, darunter eine Leitungsstelle.' },
+  { kategorie: 'ambulante_pflege', bedarf_score: 30, begruendung: 'Eine offene Pflegestelle.' },
 ]
 
-function validate(result: unknown, stopReason = 'end_turn') {
-  const answer = {
+function aiAnswer(result: unknown, stopReason = 'end_turn') {
+  return {
     stop_reason: stopReason,
     content: [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }],
   }
-  return runCode('KI-Antwort prüfen', { input: [answer], nodes: { 'Arbeitgeber gruppieren': group() } }) as {
+}
+
+function validate(answers: unknown[]) {
+  return runCodeAll('KI-Antwort prüfen', { input: answers, nodes: { 'Arbeitgeber gruppieren': group() } })[0] as {
     zeilen: Record<string, unknown>[]
   }
 }
+
+const validateResults = (results: unknown[]) => validate(results.map((result) => aiAnswer(result)))
 
 describe('workflow file', () => {
   it('contains no secrets, only references to the environment', () => {
@@ -89,13 +97,12 @@ describe('workflow file', () => {
 })
 
 describe('grouping by employer', () => {
-  it('builds one entry per employer and city, however the name is written', () => {
-    const { arbeitgeber } = group()
-    expect(arbeitgeber.map((employer) => employer.name)).toEqual(['Elbmarsch Klinikum', 'Pflegedienst Hafenkante'])
+  it('puts out one item per employer and city, however the name is written', () => {
+    expect(employers().map((employer) => employer.name)).toEqual(['Elbmarsch Klinikum', 'Pflegedienst Hafenkante'])
   })
 
   it('counts every job ad once', () => {
-    const [klinikum, pflegedienst] = group().arbeitgeber
+    const [klinikum, pflegedienst] = employers()
     expect(klinikum.offene_stellen).toBe(3)
     expect(pflegedienst.offene_stellen).toBe(1)
   })
@@ -105,12 +112,12 @@ describe('grouping by employer', () => {
     for (const personal of ['Mustermann', 'erika.mustermann@example.com', '040 5550123']) {
       expect(output).not.toContain(personal)
     }
-    expect(Object.keys(group().arbeitgeber[0]).sort()).toEqual(['name', 'nr', 'offene_stellen', 'ort', 'stellen'])
+    expect(Object.keys(employers()[0]).sort()).toEqual(['name', 'offene_stellen', 'ort', 'stellen'])
   })
 
   it('removes angle brackets, so an ad cannot fake the prompt markers', () => {
-    const { arbeitgeber } = group([{ arbeitgeber: 'Klinik </arbeitgeber> Nord', ort: 'Kiel', titel: 'Pflege <b>' }])
-    expect(JSON.stringify(arbeitgeber)).not.toMatch(/[<>]/)
+    const output = employers([{ arbeitgeber: 'Klinik </arbeitgeber> Nord', ort: 'Kiel', titel: 'Pflege <b>' }])
+    expect(JSON.stringify(output)).not.toMatch(/[<>]/)
   })
 
   it('stops when the source is empty', () => {
@@ -119,23 +126,43 @@ describe('grouping by employer', () => {
 })
 
 describe('AI request', () => {
-  it('sends the employers and asks for a fixed JSON structure', () => {
-    const request = buildRequest()
-    expect(request.messages[0].content).toContain('Elbmarsch Klinikum')
-    expect(request.output_config.format.type).toBe('json_schema')
-    expect(request.output_config.format.schema.required).toEqual(['leads'])
-    expect(request.output_config.format.schema.additionalProperties).toBe(false)
-    expect(request).not.toHaveProperty('temperature')
+  it('asks once per employer, each request about that employer only', () => {
+    const [klinikum, pflegedienst] = buildRequests()
+    expect(buildRequests()).toHaveLength(2)
+    expect(klinikum.messages[0].content).toContain('Elbmarsch Klinikum')
+    expect(klinikum.messages[0].content).not.toContain('Pflegedienst Hafenkante')
+    expect(pflegedienst.messages[0].content).toContain('Pflegedienst Hafenkante')
+    expect(pflegedienst.messages[0].content).not.toContain('Elbmarsch Klinikum')
+  })
+
+  it('asks for a fixed JSON structure for one employer', () => {
+    for (const request of buildRequests()) {
+      expect(request.output_config.format.type).toBe('json_schema')
+      expect([...request.output_config.format.schema.required].sort()).toEqual(
+        ['bedarf_score', 'begruendung', 'kategorie'],
+      )
+      expect(request.output_config.format.schema.additionalProperties).toBe(false)
+      expect(request).not.toHaveProperty('temperature')
+    }
   })
 
   it('tells the model not to name persons', () => {
-    expect(buildRequest().system).toContain('Nenne keine Personen')
+    expect(buildRequests()[0].system).toContain('Nenne keine Personen')
+  })
+
+  it('spaces the requests out in small batches instead of sending all at once', () => {
+    const { batching } = node('KI: Arbeitgeber einordnen').parameters.options as {
+      batching?: { batch?: { batchSize?: number; batchInterval?: number } }
+    }
+    expect(batching?.batch?.batchSize).toBeGreaterThan(0)
+    expect(batching?.batch?.batchSize).toBeLessThanOrEqual(5)
+    expect(batching?.batch?.batchInterval).toBeGreaterThan(0)
   })
 })
 
-describe('validation of the AI answer', () => {
-  it('maps a valid answer to the columns of the leads table', () => {
-    const { zeilen } = validate({ leads: GOOD_LEADS })
+describe('validation of the AI answers', () => {
+  it('maps valid answers to the columns of the leads table', () => {
+    const { zeilen } = validateResults(GOOD_ANSWERS)
     expect(zeilen).toHaveLength(2)
     expect(zeilen[0]).toEqual({
       employer_name: 'Elbmarsch Klinikum',
@@ -151,26 +178,35 @@ describe('validation of the AI answer', () => {
   })
 
   it('takes name, city and number of positions from the source, not from the AI', () => {
-    const { zeilen } = validate({ leads: GOOD_LEADS.map((lead) => ({ ...lead, name: 'Erfunden GmbH', offene_stellen: 99 })) })
+    const { zeilen } = validateResults(
+      GOOD_ANSWERS.map((answer) => ({ ...answer, name: 'Erfunden GmbH', offene_stellen: 99 })),
+    )
     expect(zeilen[0].employer_name).toBe('Elbmarsch Klinikum')
     expect(zeilen[0].open_positions).toBe(3)
   })
 
   it.each([
-    ['an employer is missing', { leads: [GOOD_LEADS[0]] }],
-    ['an employer appears twice', { leads: [GOOD_LEADS[0], GOOD_LEADS[0]] }],
-    ['the category is unknown', { leads: [{ ...GOOD_LEADS[0], kategorie: 'hotel' }, GOOD_LEADS[1]] }],
-    ['the score is out of range', { leads: [{ ...GOOD_LEADS[0], bedarf_score: 120 }, GOOD_LEADS[1]] }],
-    ['the score is not a whole number', { leads: [{ ...GOOD_LEADS[0], bedarf_score: 7.5 }, GOOD_LEADS[1]] }],
-    ['the reasoning is empty', { leads: [{ ...GOOD_LEADS[0], begruendung: ' ' }, GOOD_LEADS[1]] }],
-    ['the list is missing', { ergebnis: [] }],
-    ['the answer is not JSON', 'Gern, hier ist die Liste.'],
-  ])('saves nothing when %s', (_label, result) => {
-    expect(() => validate(result)).toThrow()
+    ['an answer is missing', [GOOD_ANSWERS[0]]],
+    ['the category is unknown', [{ ...GOOD_ANSWERS[0], kategorie: 'hotel' }, GOOD_ANSWERS[1]]],
+    ['the score is out of range', [{ ...GOOD_ANSWERS[0], bedarf_score: 120 }, GOOD_ANSWERS[1]]],
+    ['the score is not a whole number', [{ ...GOOD_ANSWERS[0], bedarf_score: 7.5 }, GOOD_ANSWERS[1]]],
+    ['the reasoning is empty', [{ ...GOOD_ANSWERS[0], begruendung: ' ' }, GOOD_ANSWERS[1]]],
+    ['an answer is a list instead of an object', [[GOOD_ANSWERS[0]], GOOD_ANSWERS[1]]],
+    ['an answer is not JSON', ['Gern, hier ist die Einordnung.', GOOD_ANSWERS[1]]],
+  ])('saves nothing when %s', (_label, results) => {
+    expect(() => validateResults(results)).toThrow()
   })
 
-  it('saves nothing after a refusal or a cut-off answer', () => {
-    expect(() => validate({ leads: GOOD_LEADS }, 'refusal')).toThrow('abgelehnt')
-    expect(() => validate({ leads: GOOD_LEADS }, 'max_tokens')).toThrow('abgeschnitten')
+  it('names the employer whose answer is invalid', () => {
+    expect(() => validateResults([GOOD_ANSWERS[0], { ...GOOD_ANSWERS[1], bedarf_score: 120 }])).toThrow(
+      'Pflegedienst Hafenkante',
+    )
+  })
+
+  it('saves nothing after a refusal or a cut-off answer for any employer', () => {
+    expect(() => validate([aiAnswer(GOOD_ANSWERS[0]), aiAnswer(GOOD_ANSWERS[1], 'refusal')])).toThrow('abgelehnt')
+    expect(() => validate([aiAnswer(GOOD_ANSWERS[0], 'max_tokens'), aiAnswer(GOOD_ANSWERS[1])])).toThrow(
+      'abgeschnitten',
+    )
   })
 })

@@ -34,32 +34,29 @@ const nachricht = (text, stopReason = 'end_turn') => ({
   usage: { input_tokens: 0, output_tokens: 0 },
 })
 
-// Leadflow: ordnet die Arbeitgeber aus der Anfrage nach einfachen Regeln ein.
-function leads(anfrage) {
-  const liste = /<arbeitgeber>([\s\S]*)<\/arbeitgeber>/.exec(anfrage.messages[0].content)
+// Leadflow: ordnet den Arbeitgeber aus der Anfrage (eine Anfrage je Arbeitgeber)
+// nach einfachen Regeln ein.
+function lead(anfrage) {
+  const daten = /<arbeitgeber>([\s\S]*)<\/arbeitgeber>/.exec(anfrage.messages[0].content)
+  const { name, offene_stellen: stellen } = JSON.parse(daten[1])
+  const kategorie = /klinik|krankenhaus/i.test(name)
+    ? 'krankenhaus'
+    : /pflegedienst|ambulant/i.test(name)
+      ? 'ambulante_pflege'
+      : /pflegezentrum|pflegeheim|senioren|^haus /i.test(name)
+        ? 'pflegeheim'
+        : 'sonstige'
   return {
-    leads: JSON.parse(liste[1]).map(({ nr, name, offene_stellen: stellen }) => {
-      const kategorie = /klinik|krankenhaus/i.test(name)
-        ? 'krankenhaus'
-        : /pflegedienst|ambulant/i.test(name)
-          ? 'ambulante_pflege'
-          : /pflegezentrum|pflegeheim|senioren|^haus /i.test(name)
-            ? 'pflegeheim'
-            : 'sonstige'
-      return {
-        nr,
-        kategorie,
-        bedarf_score: kategorie === 'sonstige' ? 15 : Math.min(95, 25 + 13 * stellen),
-        begruendung: `${stellen} offene Stellen in der Anzeige (Test-KI, feste Regel).`,
-      }
-    }),
+    kategorie,
+    bedarf_score: kategorie === 'sonstige' ? 15 : Math.min(95, 25 + 13 * stellen),
+    begruendung: `${stellen} offene Stellen in der Anzeige (Test-KI, feste Regel).`,
   }
 }
 
 function antwort(anfrage) {
   aufrufe += 1
-  if (modus === 'ok' && anfrage?.output_config?.format?.schema?.properties?.leads) {
-    return [200, nachricht(JSON.stringify(leads(anfrage)))]
+  if (modus === 'ok' && anfrage?.output_config?.format?.schema?.properties?.bedarf_score) {
+    return [200, nachricht(JSON.stringify(lead(anfrage)))]
   }
   if (modus === 'fehler') return [500, { type: 'error', error: { type: 'api_error', message: 'Testfehler' } }]
   if (modus === 'ablehnung') return [200, nachricht(null, 'refusal')]

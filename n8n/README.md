@@ -261,8 +261,10 @@ KI-Antwort) sind zusätzlich durch automatische Tests abgesichert:
 ## 9. Bonus: Leadflow
 
 Der Workflow liest `beispiel-stellenanzeigen.csv`, fasst die Anzeigen je
-Arbeitgeber zusammen, lässt die KI einordnen und speichert das Ergebnis in der
-Tabelle `leads`. Im Cockpit sieht es die Agentur unter „Leads“
+Arbeitgeber zusammen, lässt die KI jeden Arbeitgeber in einer eigenen Anfrage
+einordnen und speichert das Ergebnis in der Tabelle `leads`. n8n schickt
+höchstens 3 Anfragen auf einmal, im Abstand von 1 Sekunde. Ist eine Antwort
+ungültig, wird nichts gespeichert. Im Cockpit sieht es die Agentur unter „Leads“
 (Demo-Login `demo.agentur@example.com`).
 
 1. Importieren:
@@ -270,7 +272,8 @@ Tabelle `leads`. Im Cockpit sieht es die Agentur unter „Leads“
    docker compose exec n8n n8n import:workflow --input=/import/leadflow.json
    ```
 2. Einmal starten: im Editor den Workflow „Leadflow“ öffnen und auf
-   „Execute workflow“ klicken. Jeder Lauf kostet eine KI-Anfrage.
+   „Execute workflow“ klicken. Jeder Lauf kostet eine KI-Anfrage je Arbeitgeber,
+   mit der Beispiel-CSV also 9.
 3. Optional den Zeitplan aktivieren (werktags 7 Uhr):
    ```bash
    docker compose exec n8n n8n publish:workflow --id=Leadflow

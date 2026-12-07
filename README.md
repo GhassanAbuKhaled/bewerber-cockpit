@@ -471,8 +471,10 @@ gerade Pflegepersonal suchen.
    Region. Der Workflow läuft werktags um 7 Uhr oder per Klick.
 2. **Nach Arbeitgeber gruppieren:** je Arbeitgeber und Ort ein Eintrag mit der
    Zahl der offenen Stellen. Dieselbe Anzeige zählt nur einmal.
-3. **KI ordnet ein:** Krankenhaus, Pflegeheim, ambulante Pflege oder Sonstige,
-   dazu ein Bedarfs-Score von 0 bis 100 mit einem Satz Begründung.
+3. **KI ordnet ein:** je Arbeitgeber eine eigene Anfrage. Ergebnis:
+   Krankenhaus, Pflegeheim, ambulante Pflege oder Sonstige, dazu ein
+   Bedarfs-Score von 0 bis 100 mit einem Satz Begründung. Ist eine Antwort
+   ungültig, wird nichts gespeichert.
 4. **Speichern ohne Dubletten:** Upsert in die Tabelle `leads` auf einem
    eindeutigen Schlüssel aus Arbeitgeber und Ort.
 5. **Anzeigen:** Seite „Leads“ im Cockpit, sichtbar nur für die Agentur-Rolle.
