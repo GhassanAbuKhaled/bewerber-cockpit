@@ -30,9 +30,10 @@ export function DashboardLayout() {
           <Brand to="/dashboard" />
           <div className="flex min-w-0 items-center gap-2">
             {organisation && <span className="truncate text-sm font-medium">{organisation}</span>}
-            <Button variant="ghost" size="sm" onClick={signOut}>
+            {/* On a phone the label gives way to the organisation's name. */}
+            <Button variant="ghost" size="sm" onClick={signOut} aria-label="Abmelden">
               <LogOutIcon aria-hidden="true" />
-              Abmelden
+              <span className="hidden sm:inline">Abmelden</span>
             </Button>
           </div>
         </div>
