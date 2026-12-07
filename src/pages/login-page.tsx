@@ -24,8 +24,9 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null)
 
   const target = (location.state as { from?: string } | null)?.from ?? '/dashboard'
-
-  if (!loading && session) return <Navigate to={target} replace />
+  // Signed in already, or just now: the page stays as it is, busy, until the cockpit has loaded.
+  const signedIn = !loading && Boolean(session)
+  const busy = pending || signedIn
 
   async function signIn(credentials: { email: string; password: string }) {
     setPending(true)
@@ -50,6 +51,8 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-x-16 gap-y-10 px-5 py-10 md:grid-cols-2 md:py-16">
+      {/* Keyed by visit: coming back here while the cockpit is still loading forwards again. */}
+      {signedIn && <Navigate key={location.key} to={target} replace />}
       <div>
         <h1 className="display text-4xl sm:text-5xl">Anmelden</h1>
         <p className="mt-3 text-lg text-muted-foreground">Für Einrichtungen: Bewerbungen ansehen und bearbeiten.</p>
@@ -90,8 +93,8 @@ export function LoginPage() {
             </p>
           )}
 
-          <Button type="submit" size="lg" className="w-full" disabled={pending}>
-            {pending && <Loader2Icon className="animate-spin" aria-hidden="true" />}
+          <Button type="submit" size="lg" className="w-full" disabled={busy}>
+            {busy && <Loader2Icon className="animate-spin" aria-hidden="true" />}
             Anmelden
           </Button>
         </form>
@@ -112,7 +115,7 @@ export function LoginPage() {
                 <button
                   key={demo.key}
                   type="button"
-                  disabled={pending}
+                  disabled={busy}
                   onClick={() => {
                     setEmail(demo.email)
                     setPassword(demo.password)
