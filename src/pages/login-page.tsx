@@ -1,18 +1,18 @@
-import { Loader2Icon } from 'lucide-react'
+import { BriefcaseBusinessIcon, HospitalIcon, HouseIcon, Loader2Icon, type LucideIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/lib/auth-context'
+import { DEMO_LOGINS, type DemoLogin } from '@/lib/demo-logins'
 import { supabase } from '@/lib/supabase'
 
-/** Public demo accounts with fictional data only (see supabase/seed.sql). */
-const DEMO_LOGINS = [
-  { label: 'Klinikum Möwenstein', email: 'demo.klinik@example.com', password: 'Demo-Klinik-2026' },
-  { label: 'Seniorenzentrum Birkengrund', email: 'demo.pflegeheim@example.com', password: 'Demo-Pflege-2026' },
-  { label: 'Agentur (Leads)', email: 'demo.agentur@example.com', password: 'Demo-Agentur-2026' },
-]
+const DEMO_ICONS: Record<DemoLogin['key'], LucideIcon> = {
+  klinik: HospitalIcon,
+  pflegeheim: HouseIcon,
+  agentur: BriefcaseBusinessIcon,
+}
 
 export function LoginPage() {
   const { session, loading } = useAuth()
@@ -49,80 +49,86 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-sm space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-3xl leading-tight font-bold tracking-tight">Anmelden</h1>
-        <p className="text-muted-foreground">Für Einrichtungen: Bewerbungen ansehen und bearbeiten.</p>
+    <div className="mx-auto grid w-full max-w-5xl gap-x-16 gap-y-10 px-5 py-10 md:grid-cols-2 md:py-16">
+      <div>
+        <h1 className="display text-4xl sm:text-5xl">Anmelden</h1>
+        <p className="mt-3 text-lg text-muted-foreground">Für Einrichtungen: Bewerbungen ansehen und bearbeiten.</p>
+
+        <form onSubmit={onSubmit} className="mt-8 space-y-5">
+          <div>
+            <Label htmlFor="email" className="mb-2 block text-base">
+              E-Mail-Adresse
+            </Label>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="username"
+              required
+              className="h-12 text-base md:text-base"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="password" className="mb-2 block text-base">
+              Passwort
+            </Label>
+            <Input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              className="h-12 text-base md:text-base"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </div>
+
+          {error && (
+            <p role="alert" className="rounded-xl border border-rust/30 bg-rust-soft p-3.5 font-medium text-rust">
+              {error}
+            </p>
+          )}
+
+          <Button type="submit" size="lg" className="w-full" disabled={pending}>
+            {pending && <Loader2Icon className="animate-spin" aria-hidden="true" />}
+            Anmelden
+          </Button>
+        </form>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-4 rounded-lg border bg-card p-4 sm:p-6">
-        <div>
-          <Label htmlFor="email" className="mb-2 text-base">
-            E-Mail-Adresse
-          </Label>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="username"
-            required
-            className="h-12 text-base md:text-base"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </div>
-        <div>
-          <Label htmlFor="password" className="mb-2 text-base">
-            Passwort
-          </Label>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            className="h-12 text-base md:text-base"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </div>
-
-        {error && (
-          <p role="alert" className="rounded-lg border border-destructive/40 bg-pen-red-soft p-3 font-medium text-pen-red">
-            {error}
-          </p>
-        )}
-
-        <Button type="submit" className="h-12 w-full text-base" disabled={pending}>
-          {pending && <Loader2Icon className="animate-spin" aria-hidden="true" />}
-          Anmelden
-        </Button>
-      </form>
-
-      <section aria-labelledby="demo-logins" className="space-y-3 rounded-lg border border-marker bg-marker-soft p-4">
-        <div>
-          <h2 id="demo-logins" className="font-bold text-marker-ink">
-            Demo-Zugänge
-          </h2>
-          <p className="text-sm text-marker-ink">
-            Zwei Einrichtungen mit erfundenen Bewerbungen. Jede sieht nur ihre eigenen. Die Agentur sieht nur Leads.
-          </p>
-        </div>
-        <div className="grid gap-2">
-          {DEMO_LOGINS.map((demo) => (
-            <Button
-              key={demo.email}
-              type="button"
-              variant="outline"
-              className="h-12 justify-start border-marker-ink/30 bg-card px-4 text-base"
-              disabled={pending}
-              onClick={() => {
-                setEmail(demo.email)
-                setPassword(demo.password)
-                void signIn(demo)
-              }}
-            >
-              Als {demo.label} anmelden
-            </Button>
-          ))}
+      <section aria-labelledby="demo-logins" className="rounded-2xl bg-honey-soft p-5 sm:p-7 md:self-start">
+        <h2 id="demo-logins" className="display text-2xl text-honey-ink">
+          Demo-Zugänge
+        </h2>
+        <p className="mt-2 leading-relaxed text-honey-ink">
+          Zwei Einrichtungen mit erfundenen Bewerbungen. Jede sieht nur ihre eigenen. Die Agentur sieht nur Leads.
+        </p>
+        <div className="mt-5 grid gap-2.5">
+          {DEMO_LOGINS.map((demo) => {
+            const Icon = DEMO_ICONS[demo.key]
+            return (
+              <button
+                key={demo.key}
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setEmail(demo.email)
+                  setPassword(demo.password)
+                  void signIn(demo)
+                }}
+                className="focus-ring flex cursor-pointer items-center gap-3.5 rounded-xl border border-honey-ink/15 bg-card p-3.5 text-left transition-colors duration-150 hover:border-petrol-600 disabled:pointer-events-none disabled:opacity-60"
+              >
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-petrol-50 text-petrol-700">
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-semibold">Als {demo.label} anmelden</span>
+                  <span className="block text-sm text-muted-foreground">{demo.hint}</span>
+                </span>
+              </button>
+            )
+          })}
         </div>
       </section>
     </div>
