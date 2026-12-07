@@ -7,7 +7,9 @@ den Workflow über einen Webhook auf, der Browser nie.
 | --- | --- |
 | `docker-compose.yml` | n8n, Mailpit (fängt E-Mails ab), optional Tunnel |
 | `.env.example` | Vorlage für alle Geheimnisse und Einstellungen |
-| `bewerbung-bewerten.json` | Export des Workflows |
+| `bewerbung-bewerten.json` | Export des Workflows „Bewerbung bewerten“ |
+| `leadflow.json` | Export des Workflows „Leadflow“ (Bonus, Abschnitt 9) |
+| `beispiel-stellenanzeigen.csv` | Erfundene Stellenanzeigen als Quelle für den Leadflow |
 | `credentials.mailpit.json` | SMTP-Zugang zum lokalen Mailpit (enthält kein Geheimnis) |
 | `Caddyfile` | Proxy vor dem Tunnel: lässt nur Webhook-Aufrufe durch |
 | `mock-ki.mjs` | Test-Server statt der echten KI (ohne Kosten) |
@@ -224,7 +226,7 @@ und `docker compose up -d` ausführen. Für die echte KI die Zeile wieder auf
 
 Die Regeln des Workflows (Datensparsamkeit, AGG-Hinweise im Prompt, Prüfung der
 KI-Antwort) sind zusätzlich durch automatische Tests abgesichert:
-`tests/n8n/bewerbung-bewerten.test.ts`, Start mit `npm test`.
+`tests/n8n/*.test.ts`, Start mit `npm test`.
 
 ## 8. Fehlersuche
 
@@ -235,6 +237,28 @@ KI-Antwort) sind zusätzlich durch automatische Tests abgesichert:
 | Cockpit zeigt dauerhaft „⏳ Bewertung ausstehend“ | Supabase erreicht n8n nicht: Tunnel läuft nicht oder die Adresse in `N8N_WEBHOOK_URL` ist veraltet. Danach im Cockpit „Erneut bewerten“. |
 | Cockpit zeigt „⚠️ Bewertung fehlgeschlagen“ | In n8n unter „Executions“ die rote Ausführung öffnen. Häufig: API-Schlüssel fehlt oder ist ungültig. |
 | Keine E-Mail in Mailpit | `import:credentials` wurde nicht ausgeführt, oder es war eine erneute Bewertung (dann absichtlich keine E-Mail). |
+
+## 9. Bonus: Leadflow
+
+Der Workflow liest `beispiel-stellenanzeigen.csv`, fasst die Anzeigen je
+Arbeitgeber zusammen, lässt die KI einordnen und speichert das Ergebnis in der
+Tabelle `leads`. Im Cockpit sieht es die Agentur unter „Leads“
+(Demo-Login `demo.agentur@example.com`).
+
+1. Importieren:
+   ```bash
+   docker compose exec n8n n8n import:workflow --input=/import/leadflow.json
+   ```
+2. Einmal starten: im Editor den Workflow „Leadflow“ öffnen und auf
+   „Execute workflow“ klicken. Jeder Lauf kostet eine KI-Anfrage.
+3. Optional den Zeitplan aktivieren (werktags 7 Uhr):
+   ```bash
+   docker compose exec n8n n8n publish:workflow --id=Leadflow
+   ```
+
+Mehrere Läufe erzeugen keine Dubletten: Gespeichert wird per Upsert auf
+Arbeitgeber und Ort. Der Workflow verschickt nichts. Warum die Quelle eine
+Beispieldatei ist, steht in der README im Hauptordner.
 
 ## Workflow ändern und neu exportieren
 

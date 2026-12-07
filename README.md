@@ -10,6 +10,7 @@ die Einrichtung meldet sich mit einem Klick per WhatsApp.
 - Live-Demo: `https://<github-benutzer>.github.io/bewerber-cockpit/`
 - Demo-Login Krankenhaus: `demo.klinik@example.com` / `Demo-Klinik-2026`
 - Demo-Login Pflegeheim: `demo.pflegeheim@example.com` / `Demo-Pflege-2026`
+- Demo-Login Agentur (nur Leads): `demo.agentur@example.com` / `Demo-Agentur-2026`
 
 ## Inhalt
 
@@ -20,8 +21,9 @@ die Einrichtung meldet sich mit einem Klick per WhatsApp.
 5. [Sicherheit und DSGVO](#sicherheit-und-dsgvo)
 6. [Tests und Qualität](#tests-und-qualität)
 7. [WhatsApp: Stufe 1 und Stufe 2](#whatsapp-stufe-1-und-stufe-2)
-8. [Nächste Schritte](#nächste-schritte)
-9. [Skript für das Demo-Video (2 Minuten)](#skript-für-das-demo-video-2-minuten)
+8. [Bonus: Mini-Leadflow](#bonus-mini-leadflow)
+9. [Nächste Schritte](#nächste-schritte)
+10. [Skript für das Demo-Video (2 Minuten)](#skript-für-das-demo-video-2-minuten)
 
 ## Das Problem
 
@@ -88,7 +90,7 @@ flowchart LR
 | --- | --- | --- |
 | Frontend | Vite, React, TypeScript, Tailwind, shadcn/ui | Statische SPA mit HashRouter auf GitHub Pages |
 | Backend | Supabase: Postgres, Auth, Row Level Security, Edge Functions | Daten, Login, Mandantentrennung, Eingang der Bewerbungen |
-| Automatisierung | n8n, selbst gehostet mit Docker Compose | Workflow „Bewerbung bewerten“ |
+| Automatisierung | n8n, selbst gehostet mit Docker Compose | Workflows „Bewerbung bewerten“ und „Leadflow“ |
 | KI | Claude (Anthropic API) | Bewertung in einem festen JSON-Schema |
 | Reporting | Airtable | Kennzahlen ohne Personendaten |
 | Deployment | GitHub Actions | Prüfen, bauen, veröffentlichen bei jedem Push auf `main` |
@@ -118,7 +120,7 @@ lässt sich die Bewertung nachholen.
 | `applications` | Kurzbewerbungen mit Einwilligung, Status und KI-Bewertung |
 | `profiles` | Zuordnung Benutzer → Einrichtung, Grundlage der Mandantentrennung |
 | `messages` | Kontaktprotokoll je Bewerbung |
-| `leads` | Arbeitgeber mit offenen Stellen, nur Firmendaten (für den Bonus-Teil „Leadflow“) |
+| `leads` | Arbeitgeber mit offenen Stellen, nur Firmendaten ([Bonus: Mini-Leadflow](#bonus-mini-leadflow)) |
 
 ### Ordner
 
@@ -294,6 +296,8 @@ Ein Tageslimit von 200 Bewertungen über alle Nutzer begrenzt die KI-Kosten der
   `POST /webhook/…` durch, und der Webhook verlangt das Secret.
 - Die Demo-Logins sind absichtlich öffentlich. Sie zeigen nur erfundene Daten.
   Selbst registrieren kann sich niemand.
+- Die Agentur-Rolle sieht nur Leads und keine Bewerberdaten. Leads schreibt
+  ausschließlich der n8n-Workflow.
 
 ### Eingaben und Missbrauch
 
@@ -364,6 +368,7 @@ npm run test:integration   # gegen das lokale Supabase (vorher: supabase start, 
 | Mandantentrennung (RLS) mit zwei Logins | `tests/integration/rls.test.ts` |
 | Edge Functions gegen die echte Datenbank | `tests/integration/functions.test.ts` |
 | n8n-Workflow: Datensparsamkeit, AGG, Prüfung der KI-Antwort | `tests/n8n/bewerbung-bewerten.test.ts` |
+| Leadflow: nur Firmendaten, keine Dubletten, kein E-Mail-Versand | `tests/n8n/leadflow.test.ts` |
 
 GitHub Actions führt Lint, Typecheck und Unit-Tests bei jedem Push aus.
 Veröffentlicht wird nur, wenn alles grün ist.
@@ -380,6 +385,54 @@ Das kostet nichts und braucht kein Meta-Konto.
 Cloud API von der Nummer der Einrichtung. Die Schnittstelle steht in
 `supabase/functions/_shared/whatsapp-cloud-api.ts`. Was dafür nötig ist, steht
 unter [Nächste Schritte](#whatsapp-business-api).
+
+## Bonus: Mini-Leadflow
+
+Ein zweiter n8n-Workflow zeigt der Agentur, welche Arbeitgeber in einer Region
+gerade Pflegepersonal suchen.
+
+1. **Quelle lesen:** öffentliche Stellenanzeigen für Pflegeberufe in einer
+   Region. Der Workflow läuft werktags um 7 Uhr oder per Klick.
+2. **Nach Arbeitgeber gruppieren:** je Arbeitgeber und Ort ein Eintrag mit der
+   Zahl der offenen Stellen. Dieselbe Anzeige zählt nur einmal.
+3. **KI ordnet ein:** Krankenhaus, Pflegeheim, ambulante Pflege oder Sonstige,
+   dazu ein Bedarfs-Score von 0 bis 100 mit einem Satz Begründung.
+4. **Speichern ohne Dubletten:** Upsert in die Tabelle `leads` auf einem
+   eindeutigen Schlüssel aus Arbeitgeber und Ort.
+5. **Anzeigen:** Seite „Leads“ im Cockpit, sichtbar nur für die Agentur-Rolle.
+
+Export: [`n8n/leadflow.json`](n8n/leadflow.json). Import und Start stehen in
+[`n8n/README.md`](n8n/README.md).
+
+### Warum eine Beispiel-CSV und nicht die Jobsuche der Bundesagentur?
+
+Vor dem Bau habe ich geprüft, ob die Jobsuche-API der Bundesagentur für Arbeit
+nutzbar ist (Stand Dezember 2026):
+
+- Die Schnittstelle ist technisch erreichbar und bei
+  [bund.dev](https://github.com/bundesAPI/jobsuche-api) dokumentiert. Dort steht
+  aber auch: Eine offizielle API für Stellenangebote bietet die Bundesagentur
+  nicht an.
+- Die [Nutzungsbedingungen](https://www.arbeitsagentur.de/nutzungsbedingungen)
+  des Portals (§ 2a Abs. 3) untersagen Robots und ähnliche Technik sowie nicht
+  autorisierte Schnittstellen, um Inhalte zur Datensammlung auszulesen. § 6d
+  untersagt Personalvermittlern, mit dem Portal einen eigenen Stellenpool
+  aufzubauen.
+
+Für eine Recruiting-Agentur ist das genau der Anwendungsfall, der nicht erlaubt
+ist. Die Demo liest deshalb `n8n/beispiel-stellenanzeigen.csv` mit erfundenen
+Anzeigen. Für den echten Betrieb kommt eine Quelle mit klarer Erlaubnis in
+Frage, zum Beispiel ein Vertrag mit einer Jobbörse oder die Anzeigen der
+eigenen Kunden. Getauscht wird dann nur der erste Knoten des Workflows.
+
+### Regeln
+
+- **Nur Firmendaten:** Name, Ort, Zahl der offenen Stellen, Quelle. Der
+  Workflow liest aus jeder Anzeige genau drei Spalten. Ansprechpersonen,
+  E-Mail-Adressen und Telefonnummern werden nicht übernommen.
+- **Kein automatischer Versand (UWG):** Der Workflow endet mit dem Speichern.
+  Werbung per E-Mail ohne Einwilligung wäre unzulässig. Ob und wie ein
+  Arbeitgeber angesprochen wird, entscheidet ein Mensch.
 
 ## Nächste Schritte
 
