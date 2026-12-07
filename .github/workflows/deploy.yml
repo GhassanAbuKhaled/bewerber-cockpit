@@ -13,7 +13,8 @@
 #     SUPABASE_PROJECT_REF           <projekt-ref>
 #   Settings -> Secrets and variables -> Actions -> Secrets:
 #     SUPABASE_ACCESS_TOKEN          Access Token aus dem Supabase-Dashboard
-#                                    (Account -> Access Tokens)
+#                                    (Account -> Access Tokens), beschränkt
+#                                    auf dieses Projekt und Edge Functions
 # Die Variablen sind öffentliche Werte (sie stehen ohnehin im Browser bzw. in
 # der Adresse des Projekts). Der Access Token ist geheim, deshalb ein Secret.
 # Der Secret Key des Projekts (sb_secret_...) gehört niemals hierher.

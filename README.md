@@ -319,7 +319,9 @@ Start, deshalb erledigt der Befehl beides zusammen.
 4. Settings → Secrets and variables → Actions → **Secrets**:
    `SUPABASE_ACCESS_TOKEN`, ein Access Token aus dem Supabase-Dashboard
    (Account → Access Tokens). Damit veröffentlicht der Workflow die Edge
-   Functions. Der Token gilt für alle Projekte des Kontos.
+   Functions. Den Token auf dieses eine Projekt und auf Edge Functions
+   beschränken und ein Ablaufdatum setzen, keinen Token mit vollem
+   Kontozugriff („Legacy“) verwenden.
 5. Unter Actions den Workflow „Prüfen und veröffentlichen“ erneut starten.
 
 Der Basispfad richtet sich nach dem Namen des Repositorys. Heißt es anders,
