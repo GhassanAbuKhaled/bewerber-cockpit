@@ -9,6 +9,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ApplicationInput } from '@shared/application-schema.ts'
 import type { Database } from './database.types'
+import { startOfLocalDay } from './kpis'
 import type { ApplicationStatus } from './labels'
 import { publicSupabase, supabase } from './supabase'
 
@@ -178,6 +179,42 @@ export function useMessages(applicationId: string | undefined) {
   })
 }
 
+/**
+ * Active jobs of the logged-in user's own facility (RLS decides which). The
+ * live demo uses it to pick a job whose applications appear in this cockpit.
+ */
+export function useOwnJobs(enabled: boolean) {
+  return useQuery({
+    queryKey: ['own-jobs'],
+    enabled,
+    queryFn: async (): Promise<PublicJob[]> => {
+      const { data, error } = await supabase
+        .from('jobs')
+        .select(PUBLIC_JOB_COLUMNS)
+        .eq('is_active', true)
+        .order('created_at', { ascending: true })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+/** How many applicants were contacted today (distinct applications in the contact log). */
+export function useContactsToday(enabled: boolean) {
+  return useQuery({
+    queryKey: ['contacts-today'],
+    enabled,
+    queryFn: async (): Promise<number> => {
+      const { data, error } = await supabase
+        .from('messages')
+        .select('application_id')
+        .gte('created_at', startOfLocalDay(new Date()).toISOString())
+      if (error) throw error
+      return new Set(data.map((message) => message.application_id)).size
+    },
+  })
+}
+
 export function useUpdateStatus() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -227,6 +264,7 @@ export function useLogContact() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['applications'] }),
         queryClient.invalidateQueries({ queryKey: ['messages', applicationId] }),
+        queryClient.invalidateQueries({ queryKey: ['contacts-today'] }),
       ]),
   })
 }
