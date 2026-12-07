@@ -164,12 +164,16 @@ flowchart LR
    `zusammenfassung` (2 Sätze), `staerken[]`, `offene_fragen[]`, `empfehlung`
    (einladen / prüfen / absagen).
 4. **Prüfen:** Die Antwort wird geprüft (Typen, Wertebereich, Empfehlung passt
-   zum Score). Ist sie ungültig, gibt es genau einen zweiten Versuch.
+   zum Score). Ist sie ungültig, gibt es genau einen zweiten Versuch. Scheitert
+   die Anfrage selbst (Zeitüberschreitung, Serverfehler), schickt n8n sie
+   ebenfalls ein zweites Mal („Retry On Fail“ am Knoten), erst dann greift der
+   Fehlerzweig.
 5. **Speichern:** Score, Zusammenfassung, `scoring_status = done`, `scored_at`
    direkt in Supabase. Im Cockpit erscheint „✅ Von n8n bewertet“.
-6. **E-Mail** an die Einrichtung (nur bei neuen Bewerbungen, nicht bei „Erneut
-   bewerten“) und **Zeile in Airtable**. Scheitert einer dieser beiden Schritte,
-   bleibt die gespeicherte Bewertung gültig.
+6. **E-Mail** an die Einrichtung und **Zeile in Airtable**. Die E-Mail geht auch
+   nach „Erneut bewerten“ raus, dann mit dem Betreff „Bewerbung neu bewertet“.
+   Scheitert einer dieser beiden Schritte, bleibt die gespeicherte Bewertung
+   gültig.
 7. **Fehlerzweig:** Jeder Fehler setzt `scoring_status = failed`. Im Cockpit
    steht „⚠️ Bewertung fehlgeschlagen“, die Ausführung ist in n8n rot markiert.
 
@@ -252,7 +256,7 @@ KI-Antwort) sind zusätzlich durch automatische Tests abgesichert:
 | Webhook antwortet 401 | Secret in Supabase und in `n8n/.env` stimmen nicht überein. |
 | Cockpit zeigt dauerhaft „⏳ Bewertung ausstehend“ | Supabase erreicht n8n nicht: Tunnel läuft nicht oder die Adresse in `N8N_WEBHOOK_URL` ist veraltet. Danach im Cockpit „Erneut bewerten“. |
 | Cockpit zeigt „⚠️ Bewertung fehlgeschlagen“ | In n8n unter „Executions“ die rote Ausführung öffnen. Häufig: API-Schlüssel fehlt oder ist ungültig. |
-| Keine E-Mail in Mailpit | `import:credentials` wurde nicht ausgeführt, oder es war eine erneute Bewertung (dann absichtlich keine E-Mail). |
+| Keine E-Mail in Mailpit | `import:credentials` wurde nicht ausgeführt. |
 
 ## 9. Bonus: Leadflow
 

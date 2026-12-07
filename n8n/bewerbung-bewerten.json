@@ -154,7 +154,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Datensparsamkeit: Der Knoten davor lädt nur fachliche Angaben aus Supabase.\n// Name, Telefonnummer und E-Mail-Adresse der bewerbenden Person erreichen n8n nie.\nconst zeile = $input.first().json;\nconst stelle = zeile.job ?? {};\nconst einrichtung = stelle.client ?? {};\n\nconst BERUFSGRUPPEN = {\n  pflegefachkraft: 'Pflegefachkraft (examiniert)',\n  pflegehilfskraft: 'Pflegehelfer:in / Pflegeassistenz',\n  betreuungskraft: 'Betreuungskraft (§ 43b)',\n  mfa: 'Medizinische:r Fachangestellte:r (MFA)',\n  sonstige: 'Sonstiges / Quereinstieg',\n};\n\n// Spitze Klammern, Zeilenumbrüche und Mehrfach-Leerzeichen entfernen, Länge\n// begrenzen. Ohne spitze Klammern kann ein Freitext die Markierungen im Prompt\n// (<nachricht>, <bewerbung>) nicht schließen oder nachahmen (Prompt Injection).\nconst bereinigen = (text, maxZeichen) =>\n  String(text ?? '').replace(/[<>]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, maxZeichen);\n\n// Ohne Stelle und Anforderungen gibt es nichts zu bewerten: lieber abbrechen,\n// als die KI mit leeren Angaben zu fragen. Der Fehler landet im Fehlerzweig.\nif (!zeile.id || !bereinigen(stelle.title, 120) || !bereinigen(stelle.requirements, 2000)) {\n  throw new Error('Bewerbung oder Stelle unvollständig geladen.');\n}\n\nreturn [\n  {\n    json: {\n      application_id: zeile.id,\n      ereignis: $('Webhook: neue Bewerbung').first().json.body.event ?? 'application.created',\n      heute: $now.toFormat('yyyy-MM-dd'),\n\n      // Diese Angaben gehen an die KI.\n      stelle: {\n        titel: bereinigen(stelle.title, 120),\n        anforderungen: bereinigen(stelle.requirements, 2000),\n      },\n      bewerbung: {\n        berufsgruppe: BERUFSGRUPPEN[zeile.job_group] ?? BERUFSGRUPPEN.sonstige,\n        berufserfahrung_jahre: Number(zeile.experience_years) || 0,\n        pflegeexamen: zeile.has_nursing_exam === true,\n        arbeitszeit: zeile.employment_type === 'teilzeit' ? 'Teilzeit' : 'Vollzeit',\n        fuehrerschein: zeile.has_drivers_license === true,\n        fruehester_start: zeile.earliest_start,\n        nachricht: bereinigen(zeile.message, 600),\n      },\n\n      // Diese Angaben gehen nicht an die KI: nur für E-Mail und Reporting.\n      intern: {\n        einrichtung: einrichtung.name ?? '',\n        benachrichtigung: einrichtung.notification_email ?? '',\n        stelle: stelle.title ?? '',\n        eingang: zeile.created_at,\n      },\n    },\n  },\n];"
+        "jsCode": "// Datensparsamkeit: Der Knoten davor lädt nur fachliche Angaben aus Supabase.\n// Name, Telefonnummer und E-Mail-Adresse der bewerbenden Person erreichen n8n nie.\nconst zeile = $input.first().json;\nconst stelle = zeile.job ?? {};\nconst einrichtung = stelle.client ?? {};\n\nconst BERUFSGRUPPEN = {\n  pflegefachkraft: 'Pflegefachkraft (examiniert)',\n  pflegehilfskraft: 'Pflegehelfer:in / Pflegeassistenz',\n  betreuungskraft: 'Betreuungskraft (§ 43b)',\n  mfa: 'Medizinische:r Fachangestellte:r (MFA)',\n  sonstige: 'Sonstiges / Quereinstieg',\n};\n\n// Spitze Klammern, Zeilenumbrüche und Mehrfach-Leerzeichen entfernen, Länge\n// begrenzen. Ohne spitze Klammern kann ein Freitext die Markierungen im Prompt\n// (<nachricht>, <bewerbung>) nicht schließen oder nachahmen (Prompt Injection).\nconst bereinigen = (text, maxZeichen) =>\n  String(text ?? '').replace(/[<>]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, maxZeichen);\n\n// Ohne Stelle und Anforderungen gibt es nichts zu bewerten: lieber abbrechen,\n// als die KI mit leeren Angaben zu fragen. Der Fehler landet im Fehlerzweig.\nif (!zeile.id || !bereinigen(stelle.title, 120) || !bereinigen(stelle.requirements, 2000)) {\n  throw new Error('Bewerbung oder Stelle unvollständig geladen.');\n}\n\nconst ereignis = $('Webhook: neue Bewerbung').first().json.body.event ?? 'application.created';\nconst erneut = ereignis === 'application.rescore';\n\nreturn [\n  {\n    json: {\n      application_id: zeile.id,\n      ereignis,\n      heute: $now.toFormat('yyyy-MM-dd'),\n\n      // Diese Angaben gehen an die KI.\n      stelle: {\n        titel: bereinigen(stelle.title, 120),\n        anforderungen: bereinigen(stelle.requirements, 2000),\n      },\n      bewerbung: {\n        berufsgruppe: BERUFSGRUPPEN[zeile.job_group] ?? BERUFSGRUPPEN.sonstige,\n        berufserfahrung_jahre: Number(zeile.experience_years) || 0,\n        pflegeexamen: zeile.has_nursing_exam === true,\n        arbeitszeit: zeile.employment_type === 'teilzeit' ? 'Teilzeit' : 'Vollzeit',\n        fuehrerschein: zeile.has_drivers_license === true,\n        fruehester_start: zeile.earliest_start,\n        nachricht: bereinigen(zeile.message, 600),\n      },\n\n      // Diese Angaben gehen nicht an die KI: nur für E-Mail und Reporting.\n      intern: {\n        einrichtung: einrichtung.name ?? '',\n        benachrichtigung: einrichtung.notification_email ?? '',\n        stelle: stelle.title ?? '',\n        eingang: zeile.created_at,\n        // Betreff und erster Satz der E-Mail: neue Bewerbung oder „Erneut bewerten“.\n        mail_betreff: erneut ? 'Bewerbung neu bewertet' : 'Neue Bewerbung',\n        mail_anlass: erneut ? 'wurde eine Bewerbung neu bewertet' : 'ist eine neue Bewerbung eingegangen',\n      },\n    },\n  },\n];"
       },
       "id": "bdeaeb99-c08f-45f5-8cea-fc6f79f013df",
       "name": "Daten normalisieren",
@@ -356,45 +356,11 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "7d303cdb-a3e4-4534-84cc-63ecf09f46bc",
-              "leftValue": "={{ $('Daten normalisieren').first().json.ereignis }}",
-              "rightValue": "application.created",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "7a9b95a7-39c7-4427-8b62-84458afb9328",
-      "name": "Neue Bewerbung?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        2340,
-        0
-      ]
-    },
-    {
-      "parameters": {
         "fromEmail": "={{ $env.MAIL_FROM }}",
         "toEmail": "={{ $('Daten normalisieren').first().json.intern.benachrichtigung }}",
-        "subject": "=Neue Bewerbung: {{ $('Daten normalisieren').first().json.intern.stelle }} (Score {{ $('KI-Antwort prüfen').first().json.bewertung.score }})",
+        "subject": "={{ $('Daten normalisieren').first().json.intern.mail_betreff }}: {{ $('Daten normalisieren').first().json.intern.stelle }} (Score {{ $('KI-Antwort prüfen').first().json.bewertung.score }})",
         "emailFormat": "text",
-        "text": "=Guten Tag,\n\nfür die Stelle „{{ $('Daten normalisieren').first().json.intern.stelle }}“ ist eine neue Bewerbung eingegangen.\n\nScore: {{ $('KI-Antwort prüfen').first().json.bewertung.score }} von 100\nEmpfehlung der KI: {{ ({ einladen: 'Einladen', pruefen: 'Prüfen', absagen: 'Absagen' })[$('KI-Antwort prüfen').first().json.bewertung.ai_recommendation] }}\n\n{{ $('KI-Antwort prüfen').first().json.bewertung.ai_summary }}\n\nBewerbung im Cockpit ansehen:\n{{ $env.DASHBOARD_URL }}#/dashboard/bewerbung/{{ $('Daten normalisieren').first().json.application_id }}\n\nDie Bewertung ist eine Empfehlung. Die Entscheidung treffen Sie.",
+        "text": "=Guten Tag,\n\nfür die Stelle „{{ $('Daten normalisieren').first().json.intern.stelle }}“ {{ $('Daten normalisieren').first().json.intern.mail_anlass }}.\n\nScore: {{ $('KI-Antwort prüfen').first().json.bewertung.score }} von 100\nEmpfehlung der KI: {{ ({ einladen: 'Einladen', pruefen: 'Prüfen', absagen: 'Absagen' })[$('KI-Antwort prüfen').first().json.bewertung.ai_recommendation] }}\n\n{{ $('KI-Antwort prüfen').first().json.bewertung.ai_summary }}\n\nBewerbung im Cockpit ansehen:\n{{ $env.DASHBOARD_URL }}#/dashboard/bewerbung/{{ $('Daten normalisieren').first().json.application_id }}\n\nDie Bewertung ist eine Empfehlung. Die Entscheidung treffen Sie.",
         "options": {
           "appendAttribution": false
         }
@@ -404,8 +370,8 @@
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        2560,
-        -100
+        2340,
+        0
       ],
       "onError": "continueRegularOutput",
       "credentials": {
@@ -613,7 +579,7 @@
     },
     {
       "parameters": {
-        "content": "## 3 · KI-Bewertung\nClaude bewertet nur fachliche Kriterien der Stelle (AGG) und antwortet in einem festen JSON-Schema. Die Antwort wird geprüft. Ist sie ungültig, gibt es genau einen zweiten Versuch.",
+        "content": "## 3 · KI-Bewertung\nClaude bewertet nur fachliche Kriterien der Stelle (AGG) und antwortet in einem festen JSON-Schema. Die Antwort wird geprüft. Ist sie ungültig, gibt es genau einen zweiten Versuch. Scheitert die Anfrage selbst (Zeitüberschreitung, Serverfehler), schickt n8n sie ebenfalls ein zweites Mal.",
         "height": 560,
         "width": 900,
         "color": 5
@@ -629,7 +595,7 @@
     },
     {
       "parameters": {
-        "content": "## 4 · Ergebnis\nBewertung in Supabase speichern, die Einrichtung per E-Mail informieren (nur bei neuen Bewerbungen) und eine Zeile fürs Reporting in Airtable schreiben. E-Mail und Airtable enthalten keine Kontaktdaten. Scheitert einer der beiden Schritte, bleibt die Bewertung gültig.",
+        "content": "## 4 · Ergebnis\nBewertung in Supabase speichern, die Einrichtung per E-Mail informieren (auch nach „Erneut bewerten“, dann mit dem Betreff „Bewerbung neu bewertet“) und eine Zeile fürs Reporting in Airtable schreiben. E-Mail und Airtable enthalten keine Kontaktdaten. Scheitert einer der beiden Schritte, bleibt die Bewertung gültig.",
         "height": 440,
         "width": 1180,
         "color": 6
@@ -831,24 +797,6 @@
       "main": [
         [
           {
-            "node": "Neue Bewerbung?",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Fehler festhalten",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Neue Bewerbung?": {
-      "main": [
-        [
-          {
             "node": "E-Mail an Einrichtung",
             "type": "main",
             "index": 0
@@ -856,7 +804,7 @@
         ],
         [
           {
-            "node": "Airtable eingerichtet?",
+            "node": "Fehler festhalten",
             "type": "main",
             "index": 0
           }

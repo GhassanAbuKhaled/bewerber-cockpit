@@ -8,13 +8,18 @@
 import { describe, expect, it } from 'vitest'
 import { loadWorkflow } from './workflow-file.ts'
 
-const { raw, node, runCode: runNode } = loadWorkflow('bewerbung-bewerten.json')
+const { raw, node, next, runCode: runNode } = loadWorkflow('bewerbung-bewerten.json')
 
 /** Runs a Code node with one input item, as this workflow always does. */
-function runCode(name: string, input: unknown, runIndex = 0): Record<string, unknown> {
+function runCode(
+  name: string,
+  input: unknown,
+  runIndex = 0,
+  event: 'application.created' | 'application.rescore' = 'application.created',
+): Record<string, unknown> {
   return runNode(name, {
     input: [input],
-    nodes: { 'Webhook: neue Bewerbung': { body: { event: 'application.created' } } },
+    nodes: { 'Webhook: neue Bewerbung': { body: { event } } },
     runIndex,
   })
 }
@@ -223,5 +228,38 @@ describe('validation of the AI answer', () => {
   it('counts the attempts, so the workflow retries exactly once', () => {
     expect(validate(aiAnswer('kaputt'), 0).versuch).toBe(1)
     expect(validate(aiAnswer('kaputt'), 1).versuch).toBe(2)
+  })
+})
+
+describe('failed AI request', () => {
+  it('is sent a second time before the error branch takes over', () => {
+    // n8n repeats a node with "Retry On Fail" even when its errors go to an
+    // error output: the engine re-runs it while the output carries an error.
+    const request = node('KI: Bewerbung bewerten')
+    expect(request.retryOnFail).toBe(true)
+    expect(request.maxTries).toBe(2)
+    expect(request.onError).toBe('continueErrorOutput')
+    expect(next('KI: Bewerbung bewerten', 1)).toEqual(['Fehler festhalten'])
+  })
+})
+
+describe('e-mail to the client', () => {
+  it('goes out after every saved score, re-scores included', () => {
+    expect(next('Supabase: Bewertung speichern')).toEqual(['E-Mail an Einrichtung'])
+  })
+
+  it('says whether the application is new or was scored again', () => {
+    const neu = runCode('Daten normalisieren', ROW).intern as Record<string, string>
+    const erneut = runCode('Daten normalisieren', ROW, 0, 'application.rescore').intern as Record<string, string>
+    expect(neu.mail_betreff).toBe('Neue Bewerbung')
+    expect(neu.mail_anlass).toBe('ist eine neue Bewerbung eingegangen')
+    expect(erneut.mail_betreff).toBe('Bewerbung neu bewertet')
+    expect(erneut.mail_anlass).toBe('wurde eine Bewerbung neu bewertet')
+  })
+
+  it('uses that wording in subject and text', () => {
+    const { subject, text } = node('E-Mail an Einrichtung').parameters
+    expect(subject).toContain('.intern.mail_betreff }}')
+    expect(text).toContain('.intern.mail_anlass }}')
   })
 })
