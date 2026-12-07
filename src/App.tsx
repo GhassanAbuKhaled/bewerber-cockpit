@@ -19,9 +19,6 @@ const DashboardHome = lazy(() =>
   import('@/pages/dashboard-home').then((module) => ({ default: module.DashboardHome })),
 )
 const LeadsPage = lazy(() => import('@/pages/leads-page').then((module) => ({ default: module.LeadsPage })))
-const ApplicationDetailPage = lazy(() =>
-  import('@/pages/application-detail-page').then((module) => ({ default: module.ApplicationDetailPage })),
-)
 
 /**
  * HashRouter: GitHub Pages serves static files only, so the route lives after
@@ -49,8 +46,11 @@ export default function App() {
               </RequireAuth>
             }
           >
-            <Route index element={<DashboardHome />} />
-            <Route path="bewerbung/:id" element={<ApplicationDetailPage />} />
+            {/* One page for the list and for an opened applicant: the drawer slides over the list. */}
+            <Route element={<DashboardHome />}>
+              <Route index element={null} />
+              <Route path="bewerbung/:id" element={null} />
+            </Route>
             <Route path="leads" element={<LeadsPage />} />
           </Route>
 
