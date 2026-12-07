@@ -21,7 +21,7 @@ begin
   get diagnostics v_deleted = row_count;
 
   -- Rate limit counters are only needed for 24 hours.
-  delete from public.submission_events
+  delete from public.rate_limit_events
   where created_at < now() - interval '24 hours';
 
   return v_deleted;

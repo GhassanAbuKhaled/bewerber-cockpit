@@ -67,12 +67,12 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   // Each test starts with an empty rate limit window and no leftovers.
-  await admin.from('submission_events').delete().gte('id', 0)
+  await admin.from('rate_limit_events').delete().gte('id', 0)
   await admin.from('applications').delete().eq('email', TEST_EMAIL)
 })
 
 afterAll(async () => {
-  await admin.from('submission_events').delete().gte('id', 0)
+  await admin.from('rate_limit_events').delete().gte('id', 0)
   await admin.from('applications').delete().eq('email', TEST_EMAIL)
 })
 
@@ -155,6 +155,24 @@ describe('submit-application (end to end)', () => {
     expect(await storedApplications()).toHaveLength(5)
   })
 
+  it('cannot dodge the rate limit with forged X-Forwarded-For headers', async () => {
+    const { apiUrl, publishableKey } = localStack()
+    const statuses: number[] = []
+    for (let i = 0; i < 6; i += 1) {
+      const response = await fetch(`${apiUrl}/functions/v1/submit-application`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: publishableKey,
+          'X-Forwarded-For': `198.51.100.${i + 1}`, // a "new" address every time
+        },
+        body: JSON.stringify(validBody()),
+      })
+      statuses.push(response.status)
+    }
+    expect(statuses).toEqual([201, 201, 201, 201, 201, 429])
+  })
+
   it('refuses calls without the project key', async () => {
     const response = await fetch(`${localStack().apiUrl}/functions/v1/submit-application`, {
       method: 'POST',
@@ -217,5 +235,15 @@ describe('rescore-application (end to end)', () => {
   it('answers 400 for a malformed id', async () => {
     const result = await invoke(klinik, 'rescore-application', { application_id: 'nope' })
     expect(result.status).toBe(400)
+  })
+
+  it('limits how often one user can start a new scoring', async () => {
+    const statuses: number[] = []
+    for (let i = 0; i < 11; i += 1) {
+      statuses.push((await invoke(klinik, 'rescore-application', { application_id: ownApp })).status)
+    }
+    // Ten attempts get through to n8n (202) or to the fail-safe (503); the eleventh is refused.
+    expect(statuses.slice(0, 10).every((status) => status === 202 || status === 503)).toBe(true)
+    expect(statuses[10]).toBe(429)
   })
 })

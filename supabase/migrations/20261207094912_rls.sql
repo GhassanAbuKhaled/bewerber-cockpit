@@ -58,7 +58,7 @@ revoke all on table
   public.applications,
   public.messages,
   public.leads,
-  public.submission_events
+  public.rate_limit_events
 from anon, authenticated;
 
 -- clients: name and city are public (they appear in job ads);
@@ -81,7 +81,7 @@ grant select, insert on public.messages to authenticated;
 
 grant select on public.leads to authenticated;
 
--- submission_events: no grants. Only service_role reaches it.
+-- rate_limit_events: no grants. Only service_role reaches it.
 
 -- ---------------------------------------------------------------------------
 -- Layer 2: Row Level Security
@@ -92,7 +92,7 @@ alter table public.jobs enable row level security;
 alter table public.applications enable row level security;
 alter table public.messages enable row level security;
 alter table public.leads enable row level security;
-alter table public.submission_events enable row level security;
+alter table public.rate_limit_events enable row level security;
 
 -- clients
 create policy clients_select_public_with_active_job on public.clients
@@ -153,7 +153,7 @@ create policy leads_select_agency on public.leads
   for select to authenticated
   using ((select private.is_agency()));
 
--- submission_events: RLS on, no policy = closed to anon and authenticated.
+-- rate_limit_events: RLS on, no policy = closed to anon and authenticated.
 
 -- ---------------------------------------------------------------------------
 -- log_contact: record a contact attempt and move the application to
@@ -199,13 +199,16 @@ revoke all on function public.log_contact(uuid, text, text) from public, anon;
 grant execute on function public.log_contact(uuid, text, text) to authenticated;
 
 -- ---------------------------------------------------------------------------
--- register_submission: rate limit for the public form, called by the
--- submit-application Edge Function. Returns false when the caller is over the
--- limit. One round trip, and count + insert happen in the same transaction.
+-- register_rate_limit_event: one rate limiter for the Edge Functions.
+-- Returns false when the bucket is over its limit; otherwise records the
+-- event and returns true. Two limits apply:
+--   - per bucket (one visitor, one user) within a time window
+--   - a global daily cap over ALL buckets, which bounds the AI cost of the
+--     public demo even if someone gets around the per-bucket limit
 -- ---------------------------------------------------------------------------
-create function public.register_submission(
-  p_ip_hash text,
-  p_max_per_ip integer default 5,
+create function public.register_rate_limit_event(
+  p_bucket text,
+  p_max_per_bucket integer default 5,
   p_window interval default interval '10 minutes',
   p_max_global_per_day integer default 200
 )
@@ -215,33 +218,32 @@ security invoker
 set search_path = ''
 as $$
 declare
-  v_per_ip integer;
+  v_per_bucket integer;
   v_global integer;
 begin
   -- Serialise check + insert. Without the lock, parallel requests could all
   -- read the same count and slip past the limit together. The lock is released
   -- automatically when this (very short) transaction ends.
-  perform pg_advisory_xact_lock(hashtext('public.register_submission'));
+  perform pg_advisory_xact_lock(hashtext('public.register_rate_limit_event'));
 
-  select count(*) into v_per_ip
-  from public.submission_events as e
-  where e.ip_hash = p_ip_hash and e.created_at > now() - p_window;
+  select count(*) into v_per_bucket
+  from public.rate_limit_events as e
+  where e.bucket = p_bucket and e.created_at > now() - p_window;
 
-  -- Global cap: protects the AI budget of a public demo.
   select count(*) into v_global
-  from public.submission_events as e
+  from public.rate_limit_events as e
   where e.created_at > now() - interval '24 hours';
 
-  if v_per_ip >= p_max_per_ip or v_global >= p_max_global_per_day then
+  if v_per_bucket >= p_max_per_bucket or v_global >= p_max_global_per_day then
     return false;
   end if;
 
-  insert into public.submission_events (ip_hash) values (p_ip_hash);
+  insert into public.rate_limit_events (bucket) values (p_bucket);
   return true;
 end;
 $$;
 
-revoke all on function public.register_submission(text, integer, interval, integer)
+revoke all on function public.register_rate_limit_event(text, integer, interval, integer)
   from public, anon, authenticated;
-grant execute on function public.register_submission(text, integer, interval, integer)
+grant execute on function public.register_rate_limit_event(text, integer, interval, integer)
   to service_role;

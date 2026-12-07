@@ -183,16 +183,18 @@ create table public.leads (
 comment on table public.leads is 'Arbeitgeber mit offenen Pflegestellen. Nur Firmendaten, keine Personen (UWG/DSGVO).';
 
 -- ---------------------------------------------------------------------------
--- submission_events: short-lived counter for the rate limit of the public form
+-- rate_limit_events: short-lived counters for everything that costs money or
+-- can be abused (public form, "Erneut bewerten"). Purged after 24 hours.
 -- ---------------------------------------------------------------------------
-create table public.submission_events (
+create table public.rate_limit_events (
   id bigint generated always as identity primary key,
-  -- Salted hash, never the raw IP address. Rows are purged after 24 hours.
-  ip_hash text not null check (char_length(ip_hash) between 16 and 128),
+  -- Who is being counted, e.g. "submit:<salted IP hash>" or "rescore:<user id>".
+  -- Never a raw IP address.
+  bucket text not null check (char_length(bucket) between 16 and 128),
   created_at timestamptz not null default now()
 );
 
-create index submission_events_ip_created_idx on public.submission_events (ip_hash, created_at desc);
-create index submission_events_created_at_idx on public.submission_events (created_at);
+create index rate_limit_events_bucket_created_idx on public.rate_limit_events (bucket, created_at desc);
+create index rate_limit_events_created_at_idx on public.rate_limit_events (created_at);
 
-comment on table public.submission_events is 'Rate-Limit-Zähler der öffentlichen Kurzbewerbung. Nur service_role.';
+comment on table public.rate_limit_events is 'Rate-Limit-Zähler (Kurzbewerbung, Neubewertung). Nur service_role.';

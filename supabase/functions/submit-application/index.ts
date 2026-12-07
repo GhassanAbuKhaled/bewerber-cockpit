@@ -17,10 +17,10 @@ export default {
     withSupabase({ auth: 'publishable', cors: 'disabled', errors: { detailed: false } }, (req, ctx) =>
       handleSubmit(req, {
         registerSubmission: async (ipHash) => {
-          const { data, error } = await ctx.supabaseAdmin.rpc('register_submission', {
-            p_ip_hash: ipHash,
+          const { data, error } = await ctx.supabaseAdmin.rpc('register_rate_limit_event', {
+            p_bucket: `submit:${ipHash}`,
           })
-          if (error) throw new Error(`register_submission: ${error.message}`)
+          if (error) throw new Error(`rate limit: ${error.message}`)
           return data === true
         },
 

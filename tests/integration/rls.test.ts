@@ -89,7 +89,7 @@ describe('public visitor (anon)', () => {
     expect(error?.code).toBe(PERMISSION_DENIED)
   })
 
-  it.each(['applications', 'messages', 'profiles', 'leads', 'submission_events'])(
+  it.each(['applications', 'messages', 'profiles', 'leads', 'rate_limit_events'])(
     'cannot read %s',
     async (table) => {
       const { error } = await anon.from(table).select('*')
@@ -118,7 +118,7 @@ describe('public visitor (anon)', () => {
   })
 
   it('cannot call the internal functions', async () => {
-    const rate = await anon.rpc('register_submission', { p_ip_hash: 'a'.repeat(32) })
+    const rate = await anon.rpc('register_rate_limit_event', { p_bucket: 'a'.repeat(32) })
     expect(rate.error?.code).toBe(PERMISSION_DENIED)
 
     const contact = await anon.rpc('log_contact', {
@@ -387,19 +387,19 @@ describe('data integrity', () => {
   })
 })
 
-describe('rate limit (register_submission)', () => {
-  const ipHash = `test-${crypto.randomUUID()}`
+describe('rate limit (register_rate_limit_event)', () => {
+  const bucket = `test-${crypto.randomUUID()}`
 
   afterAll(async () => {
-    await admin.from('submission_events').delete().eq('ip_hash', ipHash)
+    await admin.from('rate_limit_events').delete().eq('bucket', bucket)
   })
 
-  it('allows up to the limit per IP hash, then refuses', async () => {
+  it('allows up to the limit per bucket, then refuses', async () => {
     const results: boolean[] = []
     for (let i = 0; i < 4; i += 1) {
-      const { data, error } = await admin.rpc('register_submission', {
-        p_ip_hash: ipHash,
-        p_max_per_ip: 3,
+      const { data, error } = await admin.rpc('register_rate_limit_event', {
+        p_bucket: bucket,
+        p_max_per_bucket: 3,
       })
       expect(error).toBeNull()
       results.push(data as boolean)
@@ -408,20 +408,20 @@ describe('rate limit (register_submission)', () => {
   })
 
   it('makes a concurrent request wait instead of reading a stale count', async () => {
-    const racedHash = `test-${crypto.randomUUID()}`
-    const query = 'select public.register_submission($1, 1) as allowed'
+    const racedBucket = `test-${crypto.randomUUID()}`
+    const query = 'select public.register_rate_limit_event($1, 1) as allowed'
     const first = await sqlSession()
     const second = await sqlSession()
     try {
       // Request 1 is allowed, but its transaction has not committed yet.
       await first.query('begin')
-      const a = await first.query<{ allowed: boolean }>(query, [racedHash])
+      const a = await first.query<{ allowed: boolean }>(query, [racedBucket])
       expect(a.rows[0].allowed).toBe(true)
 
       // Request 2 must block here. Without the advisory lock it would count
       // zero rows (the insert above is still invisible) and be allowed too.
       let settled = false
-      const pending = second.query<{ allowed: boolean }>(query, [racedHash]).then((result) => {
+      const pending = second.query<{ allowed: boolean }>(query, [racedBucket]).then((result) => {
         settled = true
         return result
       })
@@ -435,13 +435,13 @@ describe('rate limit (register_submission)', () => {
       await first.query('rollback').catch(() => undefined)
       await first.end()
       await second.end()
-      await admin.from('submission_events').delete().eq('ip_hash', racedHash)
+      await admin.from('rate_limit_events').delete().eq('bucket', racedBucket)
     }
   })
 
   it('refuses everything once the global daily cap is reached', async () => {
-    const { data, error } = await admin.rpc('register_submission', {
-      p_ip_hash: `test-${crypto.randomUUID()}`,
+    const { data, error } = await admin.rpc('register_rate_limit_event', {
+      p_bucket: `test-${crypto.randomUUID()}`,
       p_max_global_per_day: 0,
     })
     expect(error).toBeNull()

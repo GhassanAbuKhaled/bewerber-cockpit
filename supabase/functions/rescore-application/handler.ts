@@ -13,6 +13,12 @@ import type { TriggerResult } from '../_shared/scoring-webhook.ts'
 export type ScoringStatus = 'pending' | 'done' | 'failed'
 
 export interface RescoreDeps {
+  /**
+   * False when this user is over the rate limit. Every rescore is an AI call
+   * that costs money, so it is limited per user and counts towards the same
+   * global daily cap as new applications.
+   */
+  registerRescore(): Promise<boolean>
   /** RLS-scoped lookup with the caller's token. */
   findOwnApplication(id: string): Promise<{ id: string; scoring_status: ScoringStatus } | null>
   /** Privileged write: dashboard users may not change scoring columns themselves. */
@@ -40,6 +46,17 @@ export async function handleRescore(req: Request, deps: RescoreDeps): Promise<Re
     const application = await deps.findOwnApplication(applicationId)
     if (!application) {
       return json({ error: 'not_found', message: 'Bewerbung nicht gefunden.' }, 404)
+    }
+
+    if (!(await deps.registerRescore())) {
+      return json(
+        {
+          error: 'rate_limited',
+          message: 'Zu viele Bewertungen in kurzer Zeit. Bitte versuchen Sie es in einigen Minuten erneut.',
+        },
+        429,
+        { 'Retry-After': '600' },
+      )
     }
 
     // Mark as pending first: n8n may answer faster than we could write afterwards.

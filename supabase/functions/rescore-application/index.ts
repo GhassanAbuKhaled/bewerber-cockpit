@@ -15,6 +15,15 @@ export default {
   fetch: withCors(
     withSupabase({ auth: 'user', cors: 'disabled', errors: { detailed: false } }, (req, ctx) =>
       handleRescore(req, {
+        registerRescore: async () => {
+          const { data, error } = await ctx.supabaseAdmin.rpc('register_rate_limit_event', {
+            p_bucket: `rescore:${ctx.userClaims?.id ?? 'unknown-user'}`,
+            p_max_per_bucket: 10,
+          })
+          if (error) throw new Error(`rate limit: ${error.message}`)
+          return data === true
+        },
+
         findOwnApplication: async (id) => {
           const { data, error } = await ctx.supabase
             .from('applications')

@@ -21,6 +21,7 @@ function createDeps(previous: ScoringStatus = 'done', overrides: Partial<Rescore
   const statusWrites: Array<[string, ScoringStatus]> = []
   const logs: string[] = []
   const deps: RescoreDeps = {
+    registerRescore: vi.fn(async () => true),
     findOwnApplication: vi.fn(async (id: string) =>
       id === OWN_ID ? { id: OWN_ID, scoring_status: previous } : null,
     ),
@@ -75,6 +76,26 @@ describe('rescore-application', () => {
     expect(response.status).toBe(404)
     expect(statusWrites).toEqual([])
     expect(deps.triggerScoring).not.toHaveBeenCalled()
+  })
+
+  it('answers 429 and starts nothing when the user is over the rate limit', async () => {
+    const { deps, statusWrites } = createDeps('done', { registerRescore: vi.fn(async () => false) })
+
+    const response = await handleRescore(post({ application_id: OWN_ID }), deps)
+
+    expect(response.status).toBe(429)
+    expect(response.headers.get('retry-after')).toBe('600')
+    expect(statusWrites).toEqual([])
+    expect(deps.triggerScoring).not.toHaveBeenCalled()
+  })
+
+  it('does not spend rate limit budget on foreign or malformed requests', async () => {
+    const { deps } = createDeps()
+
+    await handleRescore(post({ application_id: FOREIGN_ID }), deps)
+    await handleRescore(post({ application_id: 'nope' }), deps)
+
+    expect(deps.registerRescore).not.toHaveBeenCalled()
   })
 
   it.each([
