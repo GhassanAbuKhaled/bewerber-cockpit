@@ -130,6 +130,7 @@ supabase/migrations/      Datenmodell, RLS, automatische Löschung
 supabase/functions/       Edge Functions und gemeinsamer Code (zod-Schema, Telefonnummern)
 supabase/seed.sql         Erfundene Demo-Daten und Demo-Logins
 n8n/                      Docker Compose, Workflow-Export, Anleitung
+scripts/                  Hilfsskript für den Tunnel (npm run tunnel:start)
 tests/                    Integrationstests (RLS, Edge Functions) und Workflow-Tests
 .github/workflows/        Prüfen und Veröffentlichen
 ```
@@ -220,21 +221,22 @@ werden (Passwort zurücksetzen, Einladung). Lokal stehen die Werte in
 Die Schritt-für-Schritt-Anleitung steht in [`n8n/README.md`](n8n/README.md):
 einrichten, starten, stoppen, Workflow importieren und veröffentlichen, Tunnel.
 
-Kurzfassung:
+Kurzfassung, im Projektordner (vorher `n8n/.env` ausfüllen):
 
-```bash
-cd n8n
-docker compose up -d --wait                    # n8n starten
-# Owner-Konto unter http://localhost:5678 anlegen, dann:
-docker compose exec n8n n8n import:credentials --input=/import/credentials.mailpit.json
-docker compose exec n8n n8n import:workflow --input=/import/bewerbung-bewerten.json
-docker compose exec n8n n8n publish:workflow --id=BewerbungBewerten
+| Befehl | Was er macht |
+| --- | --- |
+| `npm run n8n:start` | Startet n8n und Mailpit und wartet, bis n8n bereit ist |
+| `npm run n8n:import` | Importiert Mail-Zugang und beide Workflows, veröffentlicht „Bewerbung bewerten“ |
+| `npm run tunnel:start` | Startet einen neuen Tunnel, setzt seine Adresse als Supabase Secret `N8N_WEBHOOK_URL` und prüft den Webhook von außen |
+| `npm run tunnel:stop` | Stoppt nur den Tunnel, n8n läuft weiter |
+| `npm run n8n:stop` | Stoppt n8n, Mailpit und Tunnel. Die Daten bleiben erhalten |
 
-docker compose --profile tunnel up -d          # Tunnel starten
-docker compose logs tunnel | grep trycloudflare.com
-```
+Reihenfolge beim ersten Mal: `n8n:start`, Owner-Konto unter
+<http://localhost:5678> anlegen, `n8n:import`, `tunnel:start`.
 
-Die Adresse des Tunnels als Supabase Secret `N8N_WEBHOOK_URL` setzen (Schritt 2.3).
+`tunnel:start` braucht die Supabase CLI und ein verknüpftes Projekt
+(`supabase link`, Schritt 2). Die Adresse des Tunnels ändert sich bei jedem
+Start, deshalb erledigt der Befehl beides zusammen.
 
 ### 5. GitHub Pages
 
@@ -262,9 +264,9 @@ passt der Workflow den Pfad von selbst an.
 
 1. Supabase-Dashboard öffnen: Projekte im kostenlosen Tarif pausieren nach
    längerer Inaktivität.
-2. `cd n8n && docker compose --profile tunnel up -d --wait`
-3. Neue Tunnel-Adresse als Secret setzen: `supabase secrets set N8N_WEBHOOK_URL=…`
-4. Eine Testbewerbung absenden und prüfen, dass „✅ Von n8n bewertet“ erscheint.
+2. `npm run tunnel:start` (startet auch n8n und meldet die neue Tunnel-Adresse
+   an Supabase).
+3. Eine Testbewerbung absenden und prüfen, dass „✅ Von n8n bewertet“ erscheint.
 
 ### Kosten
 

@@ -77,10 +77,26 @@ Voraussetzung: Docker Desktop läuft. Alle Befehle im Ordner `n8n/` ausführen.
 
 Nach einer Änderung an der `.env` einmal `docker compose up -d` ausführen.
 
+**Kurzbefehle aus dem Projektordner** (eine Ebene höher), sie führen dieselben
+Befehle aus:
+
+| Kurzbefehl | Entspricht |
+| --- | --- |
+| `npm run n8n:start` | `docker compose up -d --wait` |
+| `npm run n8n:import` | Importe aus Abschnitt 1, Schritt 5, und der Import des Leadflow |
+| `npm run n8n:stop` | `docker compose --profile tunnel down` |
+| `npm run tunnel:start` | Abschnitt 3, Schritte 1 bis 4 in einem Befehl |
+| `npm run tunnel:stop` | Abschnitt 3, Schritt 5 |
+
 ## 3. Tunnel: n8n für das gehostete Supabase erreichbar machen
 
 Das gehostete Supabase kann `localhost` nicht erreichen. Ein Cloudflare Quick
 Tunnel gibt den Webhooks eine öffentliche Adresse, ohne Cloudflare-Konto.
+
+Am schnellsten geht es im Projektordner mit `npm run tunnel:start`: Der Befehl
+startet einen neuen Tunnel, setzt die Adresse als Secret `N8N_WEBHOOK_URL` bei
+Supabase und prüft den Webhook von außen. Das Secret `N8N_WEBHOOK_SECRET` setzt
+er nicht, das geschieht einmalig in Schritt 3. Die einzelnen Schritte von Hand:
 
 1. Tunnel starten:
    ```bash
