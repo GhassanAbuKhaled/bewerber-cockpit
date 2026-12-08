@@ -168,10 +168,22 @@ function DrawerBody({ id, preview, onClose }: { id: string; preview?: Applicatio
   )
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string
+  /** A small control for the whole section, at the end of its heading. */
+  action?: React.ReactNode
+  children: React.ReactNode
+}) {
   return (
     <section className="border-t border-linen-300 px-5 py-6">
-      <h3 className="mb-3.5 text-[0.9375rem] font-semibold">{title}</h3>
+      <div className="mb-3.5 flex items-center justify-between gap-3">
+        <h3 className="text-[0.9375rem] font-semibold">{title}</h3>
+        {action}
+      </div>
       {children}
     </section>
   )
@@ -302,7 +314,26 @@ function ApplicantPanel({ application, onClose }: { application: Application; on
           )}
         </div>
 
-        <Section title="KI-Zusammenfassung">
+        <Section
+          title="KI-Zusammenfassung"
+          action={
+            // Negative margins: the button sits in the heading row without making it taller.
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-my-1.5 -mr-2"
+              onClick={onRescore}
+              disabled={rescore.isPending}
+            >
+              {rescore.isPending ? (
+                <Loader2Icon className="animate-spin" aria-hidden="true" />
+              ) : (
+                <RefreshCwIcon aria-hidden="true" />
+              )}
+              Erneut bewerten
+            </Button>
+          }
+        >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {scored && <RecommendationChip recommendation={application.ai_recommendation} />}
             <ScoringState application={application} />
@@ -351,20 +382,10 @@ function ApplicantPanel({ application, onClose }: { application: Application; on
             </div>
           )}
 
-          <div className="mt-5 flex flex-wrap items-start gap-x-4 gap-y-3">
-            <Button variant="outline" size="sm" onClick={onRescore} disabled={rescore.isPending}>
-              {rescore.isPending ? (
-                <Loader2Icon className="animate-spin" aria-hidden="true" />
-              ) : (
-                <RefreshCwIcon aria-hidden="true" />
-              )}
-              Erneut bewerten
-            </Button>
-            <p className="max-w-prose flex-1 basis-60 text-[0.8125rem] leading-snug text-muted-foreground">
-              Die KI bewertet nur fachliche Kriterien der Stelle und sieht weder Namen noch Kontaktdaten. Sie gibt
-              eine Empfehlung. Die Entscheidung treffen Sie.
-            </p>
-          </div>
+          <p className="mt-5 max-w-prose text-[0.8125rem] leading-snug text-muted-foreground">
+            Die KI bewertet nur fachliche Kriterien der Stelle und sieht weder Namen noch Kontaktdaten. Sie gibt eine
+            Empfehlung. Die Entscheidung treffen Sie.
+          </p>
         </Section>
 
         <Section title="Verlauf">
