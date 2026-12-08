@@ -17,6 +17,7 @@ import {
   type ApplicationInput,
   type JobGroup,
 } from '@shared/application-schema.ts'
+import { COLUMN, FORM_COLUMN_SPLIT, SPLIT_QUERY } from '@/components/apply-layout'
 import { ChoiceGroup } from '@/components/choice-group'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -236,8 +237,14 @@ export function ApplicationForm({ job, onSubmitted, sample, variant = 'page' }: 
     setDirection(next > step ? 1 : -1)
     setStep(next)
     setMoved(true)
-    if (variant === 'phone') scrollArea.current?.scrollTo({ top: 0 })
-    else top.current?.scrollIntoView({ block: 'start' })
+    if (variant === 'phone') {
+      scrollArea.current?.scrollTo({ top: 0 })
+    } else if (top.current) {
+      // On a phone the job header scrolls away to make room for the new step. Beside the
+      // job (desktop) the page only moves when the top of the form is out of sight.
+      const besideJob = window.matchMedia(SPLIT_QUERY).matches
+      if (!besideJob || top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: 'start' })
+    }
   }
 
   async function goForward() {
@@ -279,8 +286,18 @@ export function ApplicationForm({ job, onSubmitted, sample, variant = 'page' }: 
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
-      <div ref={scrollArea} className={cn('flex-1', variant === 'phone' && 'scrollbar-none min-h-0 overflow-y-auto')}>
-        <div ref={top} className="mx-auto w-full max-w-md scroll-mt-4 px-5 pt-5 pb-8">
+      <div
+        ref={scrollArea}
+        className={cn(
+          'flex-1',
+          // Beside the job the buttons follow the last field instead of waiting at the bottom of the window.
+          variant === 'page' ? 'lg:flex-none' : 'scrollbar-none min-h-0 overflow-y-auto',
+        )}
+      >
+        <div
+          ref={top}
+          className={cn(COLUMN, 'scroll-mt-4 pt-5 pb-8', variant === 'page' && `${FORM_COLUMN_SPLIT} lg:pt-12`)}
+        >
           <Progress step={step} />
 
           <AnimatePresence mode="wait" custom={direction} initial={false}>
@@ -599,11 +616,20 @@ export function ApplicationForm({ job, onSubmitted, sample, variant = 'page' }: 
 
       <div
         className={cn(
-          'border-t border-linen-300 bg-linen px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
-          variant === 'page' && 'sticky bottom-0',
+          'border-t border-linen-300 bg-linen pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+          // Beside the job the line spans the fields only, not the gap to the petrol half.
+          variant === 'page' && 'sticky bottom-0 lg:border-t-0 lg:pt-0 lg:pb-6',
         )}
       >
-        <div className="mx-auto flex w-full max-w-md gap-2">
+        {/* The same column as the fields above, padding included: the buttons line up with them. */}
+        <div
+          className={cn(
+            COLUMN,
+            'flex gap-2',
+            variant === 'page' &&
+              `${FORM_COLUMN_SPLIT} lg:relative lg:pt-3 lg:before:absolute lg:before:top-0 lg:before:right-0 lg:before:left-14 lg:before:h-px lg:before:bg-linen-300`,
+          )}
+        >
           {step > 0 && (
             <Button
               type="button"

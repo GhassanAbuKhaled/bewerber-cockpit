@@ -1,6 +1,8 @@
+import { cn } from 'cn'
 import { BriefcaseMedicalIcon } from 'lucide-react'
 import { startTransition, useEffect, useRef, useState, type RefObject } from 'react'
 import { Link, useNavigationType, useParams } from 'react-router'
+import { ApplySplit, COLUMN, FORM_COLUMN_SPLIT, JOB_COLUMN_SPLIT } from '@/components/apply-layout'
 import { EmptyState, ErrorNote } from '@/components/empty-state'
 import { JobHeader } from '@/components/job-header'
 import { Button } from '@/components/ui/button'
@@ -48,7 +50,7 @@ function useJobPainted(area: RefObject<HTMLElement | null>, waiting: boolean): b
 
 function FormSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-md space-y-4 px-5 pt-6">
+    <div className={cn(COLUMN, FORM_COLUMN_SPLIT, 'space-y-4 pt-6 lg:pt-12')}>
       <Skeleton className="h-2 w-full" />
       <Skeleton className="h-8 w-1/2" />
       <Skeleton className="h-14 w-full" />
@@ -93,13 +95,15 @@ export function ApplyPage() {
   if (job.isPending) {
     return (
       <div className={SHELL} aria-busy="true" aria-label="Stelle wird geladen">
-        <div className="on-petrol bg-petrol-900">
-          <div className="mx-auto w-full max-w-md space-y-3 px-5 pt-6 pb-7">
-            <Skeleton className="h-9 w-4/5" />
-            <Skeleton className="h-5 w-1/2" />
-            <Skeleton className="h-16 w-full" />
+        <ApplySplit>
+          <div className="on-petrol bg-petrol-900">
+            <div className={cn(COLUMN, JOB_COLUMN_SPLIT, 'space-y-3 pt-6 pb-7')}>
+              <Skeleton className="h-9 w-4/5 lg:h-24" />
+              <Skeleton className="h-5 w-1/2" />
+              <Skeleton className="h-16 w-full" />
+            </div>
           </div>
-        </div>
+        </ApplySplit>
       </div>
     )
   }
@@ -131,10 +135,10 @@ export function ApplyPage() {
   // The same header the form shows: when the form takes over, nothing moves.
   return (
     <div className={SHELL}>
-      <div ref={jobArea} aria-busy={!flowFailed} aria-label={flowFailed ? undefined : 'Formular wird geladen'}>
+      <ApplySplit ref={jobArea} aria-busy={!flowFailed} aria-label={flowFailed ? undefined : 'Formular wird geladen'}>
         <JobHeader job={job.data} variant="page" embedded={false} compact={false} />
         {flowFailed ? (
-          <div className="mx-auto w-full max-w-md px-5 pt-6">
+          <div className={cn(COLUMN, FORM_COLUMN_SPLIT, 'pt-6 lg:pt-12')}>
             <ErrorNote
               action={
                 <Button variant="outline" onClick={() => setFlowFailed(false)}>
@@ -148,7 +152,7 @@ export function ApplyPage() {
         ) : (
           <FormSkeleton />
         )}
-      </div>
+      </ApplySplit>
     </div>
   )
 }

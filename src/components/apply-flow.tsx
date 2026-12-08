@@ -5,6 +5,7 @@ import * as m from 'motion/react-m'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { Link } from 'react-router'
 import { ApplicationForm } from '@/components/application-form'
+import { ApplySplit, COLUMN, FORM_COLUMN_SPLIT } from '@/components/apply-layout'
 import { JobHeader } from '@/components/job-header'
 import { Button } from '@/components/ui/button'
 import type { PublicJob } from '@/lib/queries'
@@ -41,10 +42,8 @@ export function ApplyFlow({ job, variant = 'page', embedded = false, onSubmitted
     [],
   )
 
-  return (
-    // The animation engine travels with the form, so the page around it paints without waiting for it.
-    <LazyMotion features={domAnimation} strict>
-    <div className={cn('flex flex-1 flex-col', variant === 'phone' && 'min-h-0')}>
+  const content = (
+    <>
       <JobHeader job={job} variant={variant} embedded={embedded} compact={embedded || state.view === 'done'} />
 
       {state.view === 'form' ? (
@@ -67,7 +66,17 @@ export function ApplyFlow({ job, variant = 'page', embedded = false, onSubmitted
           onAgain={() => setState((current) => ({ view: 'form', run: current.run + 1 }))}
         />
       )}
-    </div>
+    </>
+  )
+
+  return (
+    // The animation engine travels with the form, so the page around it paints without waiting for it.
+    <LazyMotion features={domAnimation} strict>
+      {variant === 'page' ? (
+        <ApplySplit>{content}</ApplySplit>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col">{content}</div>
+      )}
     </LazyMotion>
   )
 }
@@ -156,7 +165,7 @@ function ApplySuccess({
 
   return (
     <div className={cn('flex-1', variant === 'phone' && 'scrollbar-none min-h-0 overflow-y-auto')}>
-      <div className="mx-auto w-full max-w-md px-5 pt-8 pb-10" role="status">
+      <div className={cn(COLUMN, 'pt-8 pb-10', variant === 'page' && `${FORM_COLUMN_SPLIT} lg:pt-12`)} role="status">
         <Celebration />
         <h2 ref={heading} tabIndex={-1} className="display mt-6 text-[2rem] outline-none">
           Danke, {firstName}!

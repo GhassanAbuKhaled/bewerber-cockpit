@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import { ClockIcon } from 'lucide-react'
+import { COLUMN, JOB_COLUMN_SPLIT } from '@/components/apply-layout'
 import type { PublicJob } from '@/lib/queries'
 
 interface JobHeaderProps {
@@ -15,8 +16,15 @@ export function JobHeader({ job, variant, embedded, compact }: JobHeaderProps) {
   const Heading = embedded ? 'h2' : 'h1'
   return (
     <div className="on-petrol shrink-0 bg-petrol-900 text-chalk">
-      <div className={cn('mx-auto w-full max-w-md px-5', small ? 'pt-3 pb-4' : compact ? 'pt-5 pb-5' : 'pt-6 pb-7')}>
-        <Heading className={cn('display', small ? 'text-[1.3125rem]' : compact ? 'text-2xl' : 'text-[2rem]')}>
+      <div
+        className={cn(COLUMN, small ? 'pt-3 pb-4' : compact ? 'pt-5 pb-5' : 'pt-6 pb-7', !small && JOB_COLUMN_SPLIT)}
+      >
+        <Heading
+          className={cn(
+            'display',
+            small ? 'text-[1.3125rem]' : compact ? 'text-2xl lg:text-[2.25rem]' : 'text-[2rem] lg:text-[2.5rem]',
+          )}
+        >
           {job.title}
         </Heading>
         <p className={cn('text-chalk-muted', small ? 'mt-1 text-sm' : 'mt-2')}>
