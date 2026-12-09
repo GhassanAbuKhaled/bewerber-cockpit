@@ -152,14 +152,7 @@ describe('data minimisation', () => {
 describe('AI request', () => {
   it('tells the model to ignore the characteristics protected by the AGG', () => {
     const { system } = buildRequest()
-    for (const characteristic of [
-      'Alter',
-      'Geschlecht',
-      'Herkunft',
-      'Religion',
-      'Behinderung',
-      'sexuelle Identität',
-    ]) {
+    for (const characteristic of ['Alter', 'Geschlecht', 'Herkunft', 'Religion', 'Behinderung', 'sexuelle Identität']) {
       expect(system).toContain(characteristic)
     }
     expect(system).toContain('entscheidet immer ein Mensch')
@@ -169,9 +162,13 @@ describe('AI request', () => {
     const { format } = buildRequest().output_config
     expect(format.type).toBe('json_schema')
     expect(format.schema.additionalProperties).toBe(false)
-    expect([...format.schema.required].sort()).toEqual(
-      ['empfehlung', 'offene_fragen', 'score', 'staerken', 'zusammenfassung'],
-    )
+    expect([...format.schema.required].sort()).toEqual([
+      'empfehlung',
+      'offene_fragen',
+      'score',
+      'staerken',
+      'zusammenfassung',
+    ])
   })
 
   it('does not send sampling parameters that current Claude models reject', () => {

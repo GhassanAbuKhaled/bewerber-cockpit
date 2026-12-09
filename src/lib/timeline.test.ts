@@ -13,10 +13,7 @@ const base = {
 
 describe('buildTimeline', () => {
   it('starts with the receipt and shows a running scoring', () => {
-    expect(buildTimeline(base, [])).toEqual([
-      { kind: 'received', at: base.created_at },
-      { kind: 'scoring-pending' },
-    ])
+    expect(buildTimeline(base, [])).toEqual([{ kind: 'received', at: base.created_at }, { kind: 'scoring-pending' }])
   })
 
   it('shows a failed scoring', () => {

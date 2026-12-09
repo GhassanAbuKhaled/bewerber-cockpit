@@ -42,9 +42,7 @@ function createDeps(overrides: Partial<SubmitDeps> = {}) {
   const logs: string[] = []
   const deps: SubmitDeps = {
     registerSubmission: vi.fn(async () => true),
-    findActiveJob: vi.fn(async (jobId: string) =>
-      jobId === JOB_ID ? { id: JOB_ID, client_id: CLIENT_ID } : null,
-    ),
+    findActiveJob: vi.fn(async (jobId: string) => (jobId === JOB_ID ? { id: JOB_ID, client_id: CLIENT_ID } : null)),
     insertApplication: vi.fn(async (application: NewApplication) => {
       inserted.push(application)
       return { id: NEW_ID }
@@ -274,10 +272,7 @@ describe('submit-application: job lookup and errors', () => {
   it('answers 404 for a job that does not exist or is closed', async () => {
     const { deps, inserted } = createDeps()
 
-    const response = await handleSubmit(
-      post(validBody({ job_id: 'a1000000-0000-4000-8000-00000000ffff' })),
-      deps,
-    )
+    const response = await handleSubmit(post(validBody({ job_id: 'a1000000-0000-4000-8000-00000000ffff' })), deps)
 
     expect(response.status).toBe(404)
     expect((await response.json()).error).toBe('job_not_found')

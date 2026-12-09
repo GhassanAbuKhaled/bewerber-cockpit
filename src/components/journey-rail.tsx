@@ -37,7 +37,9 @@ function Station({ state, last, children }: { state: StationState; last?: boolea
         )}
         {state === 'calm' && <span className="size-1.5 rounded-full bg-honey" />}
       </span>
-      <span className={cn('min-w-0 text-[0.9375rem] leading-snug', state === 'idle' ? 'text-chalk-muted' : 'text-chalk')}>
+      <span
+        className={cn('min-w-0 text-[0.9375rem] leading-snug', state === 'idle' ? 'text-chalk-muted' : 'text-chalk')}
+      >
         <AnimatePresence mode="wait" initial={false}>
           <m.span
             key={`${state}-${String(children)}`}

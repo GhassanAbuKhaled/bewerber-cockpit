@@ -81,7 +81,9 @@ export function ApplicationList({ applications, hrefFor, onOpen, className }: Ap
                     {application.scoring_status === 'done' ? (
                       <>
                         {application.ai_summary && (
-                          <p className="line-clamp-2 max-w-[68ch] text-sm leading-snug text-pretty">{application.ai_summary}</p>
+                          <p className="line-clamp-2 max-w-[68ch] text-sm leading-snug text-pretty">
+                            {application.ai_summary}
+                          </p>
                         )}
                         {scoredByN8n && (
                           <p className="mt-1.5 flex items-center gap-1 text-[0.8125rem] font-medium text-moss">

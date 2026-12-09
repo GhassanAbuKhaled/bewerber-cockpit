@@ -62,13 +62,11 @@ export async function handleRescore(req: Request, deps: RescoreDeps): Promise<Re
     // Mark as pending first: n8n may answer faster than we could write afterwards.
     await deps.setScoringStatus(applicationId, 'pending')
 
-    const trigger = await deps.triggerScoring(applicationId).catch(
-      (error: unknown): TriggerResult => ({
-        ok: false,
-        reason: 'unreachable',
-        detail: error instanceof Error ? error.message : 'unknown error',
-      }),
-    )
+    const trigger = await deps.triggerScoring(applicationId).catch((error: unknown): TriggerResult => ({
+      ok: false,
+      reason: 'unreachable',
+      detail: error instanceof Error ? error.message : 'unknown error',
+    }))
 
     if (!trigger.ok) {
       deps.log(`rescore not started for application ${applicationId}: ${trigger.reason} (${trigger.detail})`)

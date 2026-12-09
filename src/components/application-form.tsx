@@ -475,7 +475,12 @@ export function ApplicationForm({ job, onSubmitted, sample, variant = 'page' }: 
               {step === 2 && (
                 <>
                   <div className="grid grid-cols-2 gap-3">
-                    <TextField id="first_name" label="Vorname" error={errors.first_name?.message} valid={isValid('first_name')}>
+                    <TextField
+                      id="first_name"
+                      label="Vorname"
+                      error={errors.first_name?.message}
+                      valid={isValid('first_name')}
+                    >
                       <Input
                         id="first_name"
                         autoComplete="given-name"
@@ -485,7 +490,12 @@ export function ApplicationForm({ job, onSubmitted, sample, variant = 'page' }: 
                         {...register('first_name')}
                       />
                     </TextField>
-                    <TextField id="last_name" label="Nachname" error={errors.last_name?.message} valid={isValid('last_name')}>
+                    <TextField
+                      id="last_name"
+                      label="Nachname"
+                      error={errors.last_name?.message}
+                      valid={isValid('last_name')}
+                    >
                       <Input
                         id="last_name"
                         autoComplete="family-name"
@@ -585,9 +595,8 @@ export function ApplicationForm({ job, onSubmitted, sample, variant = 'page' }: 
                             aria-describedby={fieldState.error ? 'consent-error' : undefined}
                           />
                           <Label htmlFor="consent" className="block text-[0.9375rem] leading-snug font-normal">
-                            Ich bin einverstanden, dass {job.client?.name} meine Angaben verarbeitet, um meine
-                            Bewerbung zu prüfen und mich zu kontaktieren. Die Einwilligung kann ich jederzeit
-                            widerrufen.{' '}
+                            Ich bin einverstanden, dass {job.client?.name} meine Angaben verarbeitet, um meine Bewerbung
+                            zu prüfen und mich zu kontaktieren. Die Einwilligung kann ich jederzeit widerrufen.{' '}
                             <Link
                               to="/datenschutz"
                               target="_blank"

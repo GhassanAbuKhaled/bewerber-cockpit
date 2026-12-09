@@ -32,56 +32,56 @@ export function DashboardLayout() {
 
   return (
     <LazyMotion features={domMax} strict>
-    <div className="flex min-h-dvh flex-col">
-      <DemoBanner />
-      {/* On a phone the areas get their own row under the brand, and the header scrolls away. */}
-      <header className="on-petrol z-40 bg-petrol-900 text-chalk sm:sticky sm:top-0">
-        <div className="mx-auto flex w-full max-w-[84rem] flex-wrap items-center gap-x-3 px-4 sm:flex-nowrap sm:gap-x-6">
-          <Brand to="/dashboard" className="flex h-14 items-center" />
+      <div className="flex min-h-dvh flex-col">
+        <DemoBanner />
+        {/* On a phone the areas get their own row under the brand, and the header scrolls away. */}
+        <header className="on-petrol z-40 bg-petrol-900 text-chalk sm:sticky sm:top-0">
+          <div className="mx-auto flex w-full max-w-[84rem] flex-wrap items-center gap-x-3 px-4 sm:flex-nowrap sm:gap-x-6">
+            <Brand to="/dashboard" className="flex h-14 items-center" />
 
-          <nav
-            aria-label="Bereiche"
-            className="scrollbar-none order-last flex w-full min-w-0 gap-5 overflow-x-auto border-t border-white/10 sm:order-none sm:w-auto sm:flex-1 sm:border-t-0"
-          >
-            {profile.data &&
-              (isAgency ? (
-                <NavLink to="/dashboard/leads" className={navClass}>
-                  Leads
-                </NavLink>
-              ) : (
-                <NavLink to="/dashboard" className={navClass}>
-                  Bewerbungen
-                </NavLink>
-              ))}
-            <NavLink to="/live" className={navClass}>
-              Live-Demo
-            </NavLink>
-          </nav>
+            <nav
+              aria-label="Bereiche"
+              className="scrollbar-none order-last flex w-full min-w-0 gap-5 overflow-x-auto border-t border-white/10 sm:order-none sm:w-auto sm:flex-1 sm:border-t-0"
+            >
+              {profile.data &&
+                (isAgency ? (
+                  <NavLink to="/dashboard/leads" className={navClass}>
+                    Leads
+                  </NavLink>
+                ) : (
+                  <NavLink to="/dashboard" className={navClass}>
+                    Bewerbungen
+                  </NavLink>
+                ))}
+              <NavLink to="/live" className={navClass}>
+                Live-Demo
+              </NavLink>
+            </nav>
 
-          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:ml-0 sm:gap-3">
-            <CommandPalette />
-            {organisation && (
-              <span className="hidden max-w-48 truncate text-sm text-chalk-muted lg:block">{organisation}</span>
-            )}
-            <Button variant="ghost-chalk" size="sm" className="px-2 sm:px-3" onClick={signOut} aria-label="Abmelden">
-              <LogOutIcon aria-hidden="true" />
-              <span className="hidden sm:inline">Abmelden</span>
-            </Button>
+            <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:ml-0 sm:gap-3">
+              <CommandPalette />
+              {organisation && (
+                <span className="hidden max-w-48 truncate text-sm text-chalk-muted lg:block">{organisation}</span>
+              )}
+              <Button variant="ghost-chalk" size="sm" className="px-2 sm:px-3" onClick={signOut} aria-label="Abmelden">
+                <LogOutIcon aria-hidden="true" />
+                <span className="hidden sm:inline">Abmelden</span>
+              </Button>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto w-full max-w-[84rem] flex-1 px-4 py-6 sm:py-8">
-        {profile.isSuccess && !profile.data ? (
-          <p role="alert" className="rounded-xl border border-linen-300 bg-card p-5">
-            Ihr Zugang ist noch keiner Einrichtung zugeordnet. Bitte wenden Sie sich an Ihre Ansprechperson.
-          </p>
-        ) : (
-          <Outlet />
-        )}
-      </main>
-      <Toaster position="top-center" />
-    </div>
+        <main className="mx-auto w-full max-w-[84rem] flex-1 px-4 py-6 sm:py-8">
+          {profile.isSuccess && !profile.data ? (
+            <p role="alert" className="rounded-xl border border-linen-300 bg-card p-5">
+              Ihr Zugang ist noch keiner Einrichtung zugeordnet. Bitte wenden Sie sich an Ihre Ansprechperson.
+            </p>
+          ) : (
+            <Outlet />
+          )}
+        </main>
+        <Toaster position="top-center" />
+      </div>
     </LazyMotion>
   )
 }

@@ -23,6 +23,9 @@ dist-ssr
 *.sln
 *.sw?
 
+# Personal Claude Code settings
+.claude/settings.local.json
+
 # Full screenshot runs (node scripts/screenshots.mjs); the README uses three files next to this folder
 docs/screenshots/all
 

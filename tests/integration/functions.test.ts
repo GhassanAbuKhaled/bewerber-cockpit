@@ -1,13 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import {
-  adminClient,
-  anonClient,
-  createApplication,
-  DEMO,
-  localStack,
-  userClient,
-} from './local-stack.ts'
+import { adminClient, anonClient, createApplication, DEMO, localStack, userClient } from './local-stack.ts'
 
 /**
  * End-to-end tests of the Edge Functions against the local stack
@@ -219,11 +212,7 @@ describe('rescore-application (end to end)', () => {
 
   it('starts the scoring for an own application, or keeps the old result when n8n is down', async () => {
     const result = await invoke(klinik, 'rescore-application', { application_id: ownApp })
-    const row = await admin
-      .from('applications')
-      .select('scoring_status, score')
-      .eq('id', ownApp)
-      .single()
+    const row = await admin.from('applications').select('scoring_status, score').eq('id', ownApp).single()
 
     if (result.status === 202) {
       // n8n accepted the job: pending until the workflow writes the result.

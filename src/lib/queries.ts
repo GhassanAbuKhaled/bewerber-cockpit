@@ -139,9 +139,7 @@ export function useApplications() {
     },
     // Scores arrive asynchronously from n8n: keep looking while one is open.
     refetchInterval: (query) =>
-      query.state.data?.some((application) => application.scoring_status === 'pending')
-        ? PENDING_POLL_MS
-        : false,
+      query.state.data?.some((application) => application.scoring_status === 'pending') ? PENDING_POLL_MS : false,
   })
 }
 
@@ -158,8 +156,7 @@ export function useApplication(id: string | undefined) {
       if (error) throw error
       return data
     },
-    refetchInterval: (query) =>
-      query.state.data?.scoring_status === 'pending' ? PENDING_POLL_MS : false,
+    refetchInterval: (query) => (query.state.data?.scoring_status === 'pending' ? PENDING_POLL_MS : false),
   })
 }
 
@@ -219,11 +216,7 @@ export function useUpdateStatus() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: ApplicationStatus }) => {
-      const { data, error } = await supabase
-        .from('applications')
-        .update({ status })
-        .eq('id', id)
-        .select('id')
+      const { data, error } = await supabase.from('applications').update({ status }).eq('id', id).select('id')
       if (error) throw error
       if (data.length === 0) throw new Error('Bewerbung nicht gefunden.')
     },

@@ -9,7 +9,11 @@ export function StatusDot({ status, className }: { status: string; className?: s
   return (
     <span
       aria-hidden="true"
-      className={cn('size-2 shrink-0 rounded-full', isStatus(status) ? STATUS_TONE[status].dot : 'bg-linen-300', className)}
+      className={cn(
+        'size-2 shrink-0 rounded-full',
+        isStatus(status) ? STATUS_TONE[status].dot : 'bg-linen-300',
+        className,
+      )}
     />
   )
 }

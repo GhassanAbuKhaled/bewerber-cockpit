@@ -1,0 +1,7 @@
+# Workflow exports: n8n writes these files, keep its format.
+n8n/*.json
+# Markdown tables stay compact instead of padded to the widest cell.
+*.md
+# Tool folders with their own .gitignore (Prettier only reads the root one).
+supabase/.temp
+.github/modernize

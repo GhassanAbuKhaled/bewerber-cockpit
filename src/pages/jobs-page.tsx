@@ -68,7 +68,9 @@ export function JobsPage() {
                   <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.9375rem] text-muted-foreground">
                     <span>
                       {job.client?.name}
-                      {job.client && CLIENT_TYPE_LABELS[job.client.type] ? `, ${CLIENT_TYPE_LABELS[job.client.type]}` : ''}
+                      {job.client && CLIENT_TYPE_LABELS[job.client.type]
+                        ? `, ${CLIENT_TYPE_LABELS[job.client.type]}`
+                        : ''}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <MapPinIcon className="size-4" aria-hidden="true" />

@@ -59,7 +59,11 @@ export function ScoreRing({ score, recommendation, size = 'md', reveal = false, 
       : `Score ${score} von 100${known ? `, Empfehlung: ${RECOMMENDATION_LABELS[known]}` : ''}`
 
   return (
-    <span className={cn('relative inline-flex shrink-0 items-center justify-center', box, className)} role="img" aria-label={label}>
+    <span
+      className={cn('relative inline-flex shrink-0 items-center justify-center', box, className)}
+      role="img"
+      aria-label={label}
+    >
       <svg viewBox="0 0 44 44" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
         <circle cx="22" cy="22" r={RADIUS} fill="none" stroke="var(--linen-300)" strokeWidth={stroke} />
         {score !== null && score > 0 && (
@@ -79,7 +83,11 @@ export function ScoreRing({ score, recommendation, size = 'md', reveal = false, 
           />
         )}
       </svg>
-      <span ref={numberRef} className={cn('tabular relative leading-none font-semibold text-foreground', text)} aria-hidden="true">
+      <span
+        ref={numberRef}
+        className={cn('tabular relative leading-none font-semibold text-foreground', text)}
+        aria-hidden="true"
+      >
         {score ?? '–'}
       </span>
     </span>
@@ -93,14 +101,24 @@ function RingState({ kind, size }: { kind: 'scoring' | 'waiting' | 'failed'; siz
     kind === 'scoring' ? 'KI bewertet' : kind === 'waiting' ? 'Bewertung ausstehend' : 'Bewertung fehlgeschlagen'
 
   return (
-    <span className={cn('relative inline-flex shrink-0 items-center justify-center', box)} role="img" aria-label={label}>
-      <svg viewBox="0 0 44 44" className={cn('absolute inset-0 size-full', kind === 'scoring' && 'animate-sweep')} aria-hidden="true">
+    <span
+      className={cn('relative inline-flex shrink-0 items-center justify-center', box)}
+      role="img"
+      aria-label={label}
+    >
+      <svg
+        viewBox="0 0 44 44"
+        className={cn('absolute inset-0 size-full', kind === 'scoring' && 'animate-sweep')}
+        aria-hidden="true"
+      >
         <circle
           cx="22"
           cy="22"
           r={RADIUS}
           fill="none"
-          stroke={kind === 'failed' ? 'var(--rust-soft)' : kind === 'scoring' ? 'var(--honey-soft)' : 'var(--linen-300)'}
+          stroke={
+            kind === 'failed' ? 'var(--rust-soft)' : kind === 'scoring' ? 'var(--honey-soft)' : 'var(--linen-300)'
+          }
           strokeWidth={stroke}
           strokeDasharray={kind === 'waiting' ? '3 4' : undefined}
         />
@@ -124,10 +142,7 @@ function RingState({ kind, size }: { kind: 'scoring' | 'waiting' | 'failed'; siz
   )
 }
 
-type ScoreSlotApplication = Pick<
-  Application,
-  'id' | 'created_at' | 'scoring_status' | 'score' | 'ai_recommendation'
->
+type ScoreSlotApplication = Pick<Application, 'id' | 'created_at' | 'scoring_status' | 'score' | 'ai_recommendation'>
 
 /** Ids whose scoring this browser has watched: their ring is drawn when the result arrives. */
 const watched = new Set<string>()
@@ -185,7 +200,13 @@ export function ScoreSlot({
   )
 }
 
-export function RecommendationChip({ recommendation, className }: { recommendation: string | null; className?: string }) {
+export function RecommendationChip({
+  recommendation,
+  className,
+}: {
+  recommendation: string | null
+  className?: string
+}) {
   if (!isRecommendation(recommendation)) return null
   return (
     <span

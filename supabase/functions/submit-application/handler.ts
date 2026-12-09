@@ -99,10 +99,7 @@ export async function handleSubmit(req: Request, deps: SubmitDeps): Promise<Resp
     // 4. Job lookup. The tenant (client_id) comes from the job, never from the caller.
     const job = await deps.findActiveJob(application.job_id)
     if (!job) {
-      return json(
-        { error: 'job_not_found', message: 'Diese Stelle ist nicht mehr verfügbar.' },
-        404,
-      )
+      return json({ error: 'job_not_found', message: 'Diese Stelle ist nicht mehr verfügbar.' }, 404)
     }
 
     // 5. Insert
@@ -116,13 +113,11 @@ export async function handleSubmit(req: Request, deps: SubmitDeps): Promise<Resp
     })
 
     // 6. n8n. Fail-safe: the application is stored whatever happens here.
-    const trigger = await deps.triggerScoring(id).catch(
-      (error: unknown): TriggerResult => ({
-        ok: false,
-        reason: 'unreachable',
-        detail: error instanceof Error ? error.message : 'unknown error',
-      }),
-    )
+    const trigger = await deps.triggerScoring(id).catch((error: unknown): TriggerResult => ({
+      ok: false,
+      reason: 'unreachable',
+      detail: error instanceof Error ? error.message : 'unknown error',
+    }))
     if (!trigger.ok) {
       deps.log(`scoring not started for application ${id}: ${trigger.reason} (${trigger.detail})`)
     }

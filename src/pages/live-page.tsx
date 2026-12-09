@@ -115,99 +115,112 @@ export function LivePage() {
 
   return (
     <LazyMotion features={domMax} strict>
-    <div className="flex min-h-dvh flex-col lg:h-dvh">
-      <DemoBanner />
+      <div className="flex min-h-dvh flex-col lg:h-dvh">
+        <DemoBanner />
 
-      <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
-        <section
-          aria-label="Kurzbewerbung am Handy"
-          className="on-petrol bg-petrol-900 text-chalk lg:w-[26rem] lg:shrink-0 lg:overflow-y-auto xl:w-[46rem]"
-        >
-          <div className="flex h-full flex-col px-5 pt-4 pb-6 lg:px-8 lg:pt-5">
-            <div className="flex items-center justify-between gap-3">
-              <Brand to="/" />
-              <Link
-                to="/stellen"
-                className="focus-ring rounded-md px-2 py-1.5 text-sm font-medium text-chalk-muted transition-colors hover:text-chalk"
-              >
-                Offene Stellen
-              </Link>
-            </div>
+        <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
+          <section
+            aria-label="Kurzbewerbung am Handy"
+            className="on-petrol bg-petrol-900 text-chalk lg:w-[26rem] lg:shrink-0 lg:overflow-y-auto xl:w-[46rem]"
+          >
+            <div className="flex h-full flex-col px-5 pt-4 pb-6 lg:px-8 lg:pt-5">
+              <div className="flex items-center justify-between gap-3">
+                <Brand to="/" />
+                <Link
+                  to="/stellen"
+                  className="focus-ring rounded-md px-2 py-1.5 text-sm font-medium text-chalk-muted transition-colors hover:text-chalk"
+                >
+                  Offene Stellen
+                </Link>
+              </div>
 
-            <div className="mt-6 flex min-h-0 flex-1 flex-col gap-6 xl:mt-8 xl:flex-row xl:gap-9">
-              <div className="xl:min-w-0 xl:flex-1 xl:pt-4">
-                <h1 className="display text-[2rem] sm:text-[2.375rem] xl:text-[2.5rem]">Links bewerben, rechts zusehen.</h1>
-                <p className="mt-3 max-w-md leading-relaxed text-chalk-muted lg:hidden xl:block">
-                  Sende die Kurzbewerbung ab. Im Cockpit erscheint sie sofort, und die KI bewertet sie, während du
-                  zusiehst.
-                </p>
-                <Button variant="honey" size="lg" className="mt-5 w-full sm:w-auto xl:w-full" onClick={fillSample} disabled={!job}>
-                  <WandSparklesIcon className="size-5" aria-hidden="true" />
-                  Beispiel-Bewerbung ausfüllen
-                </Button>
+              <div className="mt-6 flex min-h-0 flex-1 flex-col gap-6 xl:mt-8 xl:flex-row xl:gap-9">
+                <div className="xl:min-w-0 xl:flex-1 xl:pt-4">
+                  <h1 className="display text-[2rem] sm:text-[2.375rem] xl:text-[2.5rem]">
+                    Links bewerben, rechts zusehen.
+                  </h1>
+                  <p className="mt-3 max-w-md leading-relaxed text-chalk-muted lg:hidden xl:block">
+                    Sende die Kurzbewerbung ab. Im Cockpit erscheint sie sofort, und die KI bewertet sie, während du
+                    zusiehst.
+                  </p>
+                  <Button
+                    variant="honey"
+                    size="lg"
+                    className="mt-5 w-full sm:w-auto xl:w-full"
+                    onClick={fillSample}
+                    disabled={!job}
+                  >
+                    <WandSparklesIcon className="size-5" aria-hidden="true" />
+                    Beispiel-Bewerbung ausfüllen
+                  </Button>
 
-                {client && (
-                  <div className="mt-9 hidden border-t border-white/15 pt-6 xl:block">
-                    <JourneyRail submission={submission} />
+                  {client && (
+                    <div className="mt-9 hidden border-t border-white/15 pt-6 xl:block">
+                      <JourneyRail submission={submission} />
+                    </div>
+                  )}
+                </div>
+
+                {isDesktop && (
+                  <div className="flex min-h-0 flex-1 justify-center">
+                    <PhoneFrame className="h-[min(43rem,calc(100dvh-17.5rem))] min-h-[26rem] xl:h-[min(43rem,calc(100dvh-9.5rem))]">
+                      {form}
+                    </PhoneFrame>
                   </div>
                 )}
               </div>
+            </div>
+          </section>
 
-              {isDesktop && (
-                <div className="flex min-h-0 flex-1 justify-center">
-                  <PhoneFrame className="h-[min(43rem,calc(100dvh-17.5rem))] min-h-[26rem] xl:h-[min(43rem,calc(100dvh-9.5rem))]">
-                    {form}
-                  </PhoneFrame>
+          {isDesktop ? (
+            <section aria-label="Cockpit der Einrichtung" className="scrollbar-quiet min-w-0 flex-1 overflow-y-auto">
+              <div className="@container px-6 py-6 xl:px-8">{cockpit}</div>
+            </section>
+          ) : (
+            <div ref={tabs} className="flex flex-1 flex-col">
+              <div
+                role="tablist"
+                aria-label="Ansicht"
+                className="sticky top-0 z-30 grid grid-cols-2 gap-1 border-b border-linen-300 bg-linen p-1.5"
+              >
+                {(['bewerbung', 'cockpit'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="tab"
+                    id={`tab-${value}`}
+                    aria-selected={tab === value}
+                    aria-controls={`panel-${value}`}
+                    onClick={() => setTab(value)}
+                    className={cn(
+                      'focus-ring h-11 cursor-pointer rounded-lg text-[0.9375rem] font-medium transition-colors duration-150',
+                      tab === value ? 'bg-petrol-700 text-white' : 'text-muted-foreground hover:bg-linen-200',
+                    )}
+                  >
+                    {value === 'bewerbung' ? 'Bewerbung' : 'Cockpit'}
+                  </button>
+                ))}
+              </div>
+
+              {tab === 'bewerbung' ? (
+                <div
+                  role="tabpanel"
+                  id="panel-bewerbung"
+                  aria-labelledby="tab-bewerbung"
+                  className="flex flex-1 flex-col"
+                >
+                  {form}
+                </div>
+              ) : (
+                <div role="tabpanel" id="panel-cockpit" aria-labelledby="tab-cockpit" className="@container px-4 py-5">
+                  {cockpit}
                 </div>
               )}
             </div>
-          </div>
-        </section>
-
-        {isDesktop ? (
-          <section aria-label="Cockpit der Einrichtung" className="scrollbar-quiet min-w-0 flex-1 overflow-y-auto">
-            <div className="@container px-6 py-6 xl:px-8">{cockpit}</div>
-          </section>
-        ) : (
-          <div ref={tabs} className="flex flex-1 flex-col">
-            <div
-              role="tablist"
-              aria-label="Ansicht"
-              className="sticky top-0 z-30 grid grid-cols-2 gap-1 border-b border-linen-300 bg-linen p-1.5"
-            >
-              {(['bewerbung', 'cockpit'] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  id={`tab-${value}`}
-                  aria-selected={tab === value}
-                  aria-controls={`panel-${value}`}
-                  onClick={() => setTab(value)}
-                  className={cn(
-                    'focus-ring h-11 cursor-pointer rounded-lg text-[0.9375rem] font-medium transition-colors duration-150',
-                    tab === value ? 'bg-petrol-700 text-white' : 'text-muted-foreground hover:bg-linen-200',
-                  )}
-                >
-                  {value === 'bewerbung' ? 'Bewerbung' : 'Cockpit'}
-                </button>
-              ))}
-            </div>
-
-            {tab === 'bewerbung' ? (
-              <div role="tabpanel" id="panel-bewerbung" aria-labelledby="tab-bewerbung" className="flex flex-1 flex-col">
-                {form}
-              </div>
-            ) : (
-              <div role="tabpanel" id="panel-cockpit" aria-labelledby="tab-cockpit" className="@container px-4 py-5">
-                {cockpit}
-              </div>
-            )}
-          </div>
-        )}
+          )}
+        </div>
+        <Toaster position="top-center" />
       </div>
-      <Toaster position="top-center" />
-    </div>
     </LazyMotion>
   )
 }

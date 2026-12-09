@@ -158,11 +158,7 @@ export function ApplicationsPage() {
 
       <div className="space-y-3">
         {view === 'liste' && (
-          <div
-            className="scrollbar-none -mx-4 overflow-x-auto px-4"
-            role="group"
-            aria-label="Nach Status filtern"
-          >
+          <div className="scrollbar-none -mx-4 overflow-x-auto px-4" role="group" aria-label="Nach Status filtern">
             <div className="flex w-max gap-2">
               <FilterChip active={status === 'alle'} onClick={() => setParam('status', 'alle', 'alle')}>
                 Alle <span className="tabular opacity-70">{matchingJobAndSearch.length}</span>
@@ -276,7 +272,9 @@ export function ApplicationsPage() {
         (view === 'pipeline' ? (
           <PipelineBoard
             applications={visible}
-            onMove={(application, next) => void move({ id: application.id, status: application.status, name: fullName(application) }, next)}
+            onMove={(application, next) =>
+              void move({ id: application.id, status: application.status, name: fullName(application) }, next)
+            }
             onOpen={(application) => navigate(`/dashboard/bewerbung/${application.id}${query}`)}
           />
         ) : (

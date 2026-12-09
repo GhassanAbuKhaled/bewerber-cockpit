@@ -20,8 +20,7 @@ export interface ScoringWebhookConfig {
 }
 
 export type TriggerResult =
-  | { ok: true }
-  | { ok: false; reason: 'not_configured' | 'unreachable' | 'rejected'; detail: string }
+  { ok: true } | { ok: false; reason: 'not_configured' | 'unreachable' | 'rejected'; detail: string }
 
 export const WEBHOOK_SECRET_HEADER = 'X-Webhook-Secret'
 const DEFAULT_TIMEOUT_MS = 4000

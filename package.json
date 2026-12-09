@@ -18,7 +18,8 @@
     "n8n:import": "docker compose -f n8n/docker-compose.yml exec -T n8n n8n import:credentials --input=/import/credentials.mailpit.json && docker compose -f n8n/docker-compose.yml exec -T n8n n8n import:workflow --input=/import/bewerbung-bewerten.json && docker compose -f n8n/docker-compose.yml exec -T n8n n8n import:workflow --input=/import/leadflow.json && docker compose -f n8n/docker-compose.yml exec -T n8n n8n publish:workflow --id=BewerbungBewerten",
     "tunnel:start": "node scripts/tunnel.mjs",
     "tunnel:stop": "docker compose -f n8n/docker-compose.yml --profile tunnel stop tunnel webhook-proxy",
-    "demo:reset": "supabase db query --linked --file supabase/seed.sql"
+    "demo:reset": "supabase db query --linked --file supabase/seed.sql",
+    "format": "prettier --write ."
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -58,6 +59,7 @@
     "globals": "^17.14.0",
     "pg": "^8.23.1",
     "playwright": "^1.65.2",
+    "prettier": "3.10.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.73.0",
     "vite": "^8.4.0",

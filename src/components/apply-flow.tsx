@@ -27,8 +27,7 @@ interface ApplyFlowProps {
 }
 
 type FlowState =
-  | { view: 'form'; run: number; sample?: SampleApplicant }
-  | { view: 'done'; run: number; firstName: string }
+  { view: 'form'; run: number; sample?: SampleApplicant } | { view: 'done'; run: number; firstName: string }
 
 /** The short application of one job: header, three steps, thank-you screen. */
 export function ApplyFlow({ job, variant = 'page', embedded = false, onSubmitted, ref }: ApplyFlowProps) {

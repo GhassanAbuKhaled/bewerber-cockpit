@@ -14,9 +14,7 @@ const LivePage = lazy(() => import('@/pages/live-page').then((module) => ({ defa
 const DashboardLayout = lazy(() =>
   import('@/components/dashboard-layout').then((module) => ({ default: module.DashboardLayout })),
 )
-const DashboardHome = lazy(() =>
-  import('@/pages/dashboard-home').then((module) => ({ default: module.DashboardHome })),
-)
+const DashboardHome = lazy(() => import('@/pages/dashboard-home').then((module) => ({ default: module.DashboardHome })))
 const LeadsPage = lazy(() => import('@/pages/leads-page').then((module) => ({ default: module.LeadsPage })))
 const LoginPage = lazy(() => import('@/pages/login-page').then((module) => ({ default: module.LoginPage })))
 const PrivacyPage = lazy(() => import('@/pages/privacy-page').then((module) => ({ default: module.PrivacyPage })))

@@ -307,8 +307,8 @@ function ApplicantPanel({ application, onClose }: { application: Application; on
                 {whatsAppMessage}
               </p>
               <p className="mt-2 max-w-prose">
-                Gesendet wird erst, wenn Sie in WhatsApp auf Senden tippen. Der Kontakt wird protokolliert und eine
-                neue Bewerbung auf „Kontaktiert“ gesetzt.
+                Gesendet wird erst, wenn Sie in WhatsApp auf Senden tippen. Der Kontakt wird protokolliert und eine neue
+                Bewerbung auf „Kontaktiert“ gesetzt.
               </p>
             </details>
           )}

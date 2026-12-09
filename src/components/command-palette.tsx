@@ -65,7 +65,13 @@ export function CommandPalette({ tone = 'petrol' }: { tone?: 'petrol' | 'light' 
 
   const pages: Array<{ label: string; to: string; icon: LucideIcon; keywords?: string[]; show: boolean }> = [
     { label: 'Live-Demo', to: '/live', icon: RadioIcon, keywords: ['handy', 'vorführung'], show: true },
-    { label: 'Bewerbungen als Liste', to: '/dashboard', icon: LayoutListIcon, keywords: ['cockpit'], show: seesApplications },
+    {
+      label: 'Bewerbungen als Liste',
+      to: '/dashboard',
+      icon: LayoutListIcon,
+      keywords: ['cockpit'],
+      show: seesApplications,
+    },
     {
       label: 'Bewerbungen als Pipeline',
       to: '/dashboard?ansicht=pipeline',
@@ -73,7 +79,13 @@ export function CommandPalette({ tone = 'petrol' }: { tone?: 'petrol' | 'light' 
       keywords: ['board', 'kanban', 'status'],
       show: seesApplications,
     },
-    { label: 'Leads', to: '/dashboard/leads', icon: Building2Icon, keywords: ['arbeitgeber', 'personalbedarf'], show: isAgency },
+    {
+      label: 'Leads',
+      to: '/dashboard/leads',
+      icon: Building2Icon,
+      keywords: ['arbeitgeber', 'personalbedarf'],
+      show: isAgency,
+    },
     { label: 'Offene Stellen', to: '/stellen', icon: BriefcaseMedicalIcon, keywords: ['jobs', 'bewerben'], show: true },
     { label: 'Datenschutzhinweise', to: '/datenschutz', icon: ShieldCheckIcon, keywords: ['dsgvo'], show: true },
     { label: 'Anmelden', to: '/', icon: LogInIcon, keywords: ['login', 'start'], show: !session },
@@ -138,7 +150,12 @@ export function CommandPalette({ tone = 'petrol' }: { tone?: 'petrol' | 'light' 
 
               {session && (
                 <Command.Group heading="Konto">
-                  <Command.Item value="Abmelden" keywords={['logout']} onSelect={() => void signOut()} className={ITEM_CLASS}>
+                  <Command.Item
+                    value="Abmelden"
+                    keywords={['logout']}
+                    onSelect={() => void signOut()}
+                    className={ITEM_CLASS}
+                  >
                     <LogOutIcon className="size-4.5 shrink-0 text-petrol-700" aria-hidden="true" />
                     Abmelden
                   </Command.Item>

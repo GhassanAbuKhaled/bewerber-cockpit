@@ -55,7 +55,8 @@ const PROFILES: Record<JobGroup, readonly Profile[]> = {
       employment_type: 'vollzeit',
       has_drivers_license: true,
       startInDays: 30,
-      message: 'Seit sieben Jahren auf einer chirurgischen Intensivstation, Fachweiterbildung Intensivpflege abgeschlossen.',
+      message:
+        'Seit sieben Jahren auf einer chirurgischen Intensivstation, Fachweiterbildung Intensivpflege abgeschlossen.',
     },
     {
       experience_years: 11,
@@ -63,7 +64,8 @@ const PROFILES: Record<JobGroup, readonly Profile[]> = {
       employment_type: 'vollzeit',
       has_drivers_license: true,
       startInDays: 90,
-      message: 'Stellvertretende Stationsleitung in der Anästhesie. Nacht- und Wochenenddienste sind für mich kein Problem.',
+      message:
+        'Stellvertretende Stationsleitung in der Anästhesie. Nacht- und Wochenenddienste sind für mich kein Problem.',
     },
     {
       experience_years: 3,
@@ -87,7 +89,8 @@ const PROFILES: Record<JobGroup, readonly Profile[]> = {
       employment_type: 'teilzeit',
       has_drivers_license: true,
       startInDays: 14,
-      message: 'Quereinstieg aus der Gastronomie. Ich habe ein Praktikum im Pflegeheim gemacht und möchte in die Pflege.',
+      message:
+        'Quereinstieg aus der Gastronomie. Ich habe ein Praktikum im Pflegeheim gemacht und möchte in die Pflege.',
     },
   ],
   pflegehilfskraft: [

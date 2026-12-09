@@ -23,7 +23,10 @@ export function ApplySplit({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div className="flex flex-1 flex-col lg:bg-[linear-gradient(to_right,var(--petrol-900)_50%,transparent_50%)]">
       <div
-        className={cn('flex flex-1 flex-col lg:mx-auto lg:grid lg:w-full lg:max-w-5xl lg:grid-cols-2 lg:px-5', className)}
+        className={cn(
+          'flex flex-1 flex-col lg:mx-auto lg:grid lg:w-full lg:max-w-5xl lg:grid-cols-2 lg:px-5',
+          className,
+        )}
         {...props}
       />
     </div>

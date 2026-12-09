@@ -1,14 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import {
-  adminClient,
-  anonClient,
-  createApplication,
-  DEMO,
-  sql,
-  sqlSession,
-  userClient,
-} from './local-stack.ts'
+import { adminClient, anonClient, createApplication, DEMO, sql, sqlSession, userClient } from './local-stack.ts'
 
 const PERMISSION_DENIED = '42501'
 
@@ -65,9 +57,7 @@ afterAll(async () => {
 
 describe('public visitor (anon)', () => {
   it('reads active jobs with the name of the facility', async () => {
-    const { data, error } = await anon
-      .from('jobs')
-      .select('id, title, city, client:clients(name, city)')
+    const { data, error } = await anon.from('jobs').select('id, title, city, client:clients(name, city)')
     expect(error).toBeNull()
     expect(data!.length).toBeGreaterThanOrEqual(3)
     expect(data!.every((job) => job.client !== null)).toBe(true)
@@ -89,13 +79,10 @@ describe('public visitor (anon)', () => {
     expect(error?.code).toBe(PERMISSION_DENIED)
   })
 
-  it.each(['applications', 'messages', 'profiles', 'leads', 'rate_limit_events'])(
-    'cannot read %s',
-    async (table) => {
-      const { error } = await anon.from(table).select('*')
-      expect(error?.code).toBe(PERMISSION_DENIED)
-    },
-  )
+  it.each(['applications', 'messages', 'profiles', 'leads', 'rate_limit_events'])('cannot read %s', async (table) => {
+    const { error } = await anon.from(table).select('*')
+    expect(error?.code).toBe(PERMISSION_DENIED)
+  })
 
   it('cannot insert an application directly (only the Edge Function may)', async () => {
     const { error } = await anon.from('applications').insert({
@@ -207,10 +194,7 @@ describe('tenant isolation (authenticated)', () => {
     const score = await klinik.from('applications').update({ score: 100 }).eq('id', klinikApp)
     expect(score.error?.code).toBe(PERMISSION_DENIED)
 
-    const move = await klinik
-      .from('applications')
-      .update({ client_id: DEMO.pflegeheim.clientId })
-      .eq('id', klinikApp)
+    const move = await klinik.from('applications').update({ client_id: DEMO.pflegeheim.clientId }).eq('id', klinikApp)
     expect(move.error?.code).toBe(PERMISSION_DENIED)
   })
 
@@ -380,9 +364,7 @@ describe('GDPR: erasure and retention', () => {
       body: 'alt',
     })
 
-    const [{ deleted }] = await sql<{ deleted: number }>(
-      'select private.purge_expired_data() as deleted',
-    )
+    const [{ deleted }] = await sql<{ deleted: number }>('select private.purge_expired_data() as deleted')
     expect(deleted).toBeGreaterThanOrEqual(1)
 
     const left = await admin.from('applications').select('id').in('id', [expired, recent])
@@ -410,9 +392,7 @@ describe('data integrity', () => {
   })
 
   it('rejects a phone number that is not E.164', async () => {
-    await expect(createApplication(admin, DEMO.klinik, { phone: '0171 3920000' })).rejects.toThrow(
-      /check constraint/i,
-    )
+    await expect(createApplication(admin, DEMO.klinik, { phone: '0171 3920000' })).rejects.toThrow(/check constraint/i)
   })
 })
 

@@ -96,7 +96,9 @@ export function KpiRow({ applications, contactsToday, className }: KpiRowProps) 
                 </AnimatePresence>
               )}
             </span>
-            <span className="mt-1 hidden text-[0.8125rem] leading-snug text-muted-foreground @xl:block">{item.note}</span>
+            <span className="mt-1 hidden text-[0.8125rem] leading-snug text-muted-foreground @xl:block">
+              {item.note}
+            </span>
           </dd>
         </div>
       ))}

@@ -21,7 +21,10 @@ describe('findSubmitted', () => {
   })
 
   it('matches the applicant that was just sent', () => {
-    const rows = [row('Anna', 'Becker', '2026-12-07T10:00:01.000Z'), row('Lena', 'Hartmann', '2026-12-07T10:00:01.000Z')]
+    const rows = [
+      row('Anna', 'Becker', '2026-12-07T10:00:01.000Z'),
+      row('Lena', 'Hartmann', '2026-12-07T10:00:01.000Z'),
+    ]
     expect(findSubmitted(rows, submission)).toBe(rows[1])
   })
 

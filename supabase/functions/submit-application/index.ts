@@ -39,11 +39,7 @@ export default {
         },
 
         insertApplication: async (application) => {
-          const { data, error } = await ctx.supabaseAdmin
-            .from('applications')
-            .insert(application)
-            .select('id')
-            .single()
+          const { data, error } = await ctx.supabaseAdmin.from('applications').insert(application).select('id').single()
           if (error) throw new Error(`applications: ${error.message}`)
           return data
         },

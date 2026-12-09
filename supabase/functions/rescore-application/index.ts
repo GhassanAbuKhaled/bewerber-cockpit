@@ -35,10 +35,7 @@ export default {
         },
 
         setScoringStatus: async (id, status) => {
-          const { error } = await ctx.supabaseAdmin
-            .from('applications')
-            .update({ scoring_status: status })
-            .eq('id', id)
+          const { error } = await ctx.supabaseAdmin.from('applications').update({ scoring_status: status }).eq('id', id)
           if (error) throw new Error(`applications: ${error.message}`)
         },
 

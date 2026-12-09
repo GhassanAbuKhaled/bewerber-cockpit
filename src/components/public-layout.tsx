@@ -2,7 +2,8 @@ import { Link, Outlet } from 'react-router'
 import { Brand } from '@/components/brand'
 import { DemoBanner } from '@/components/demo-banner'
 
-const NAV_LINK = 'focus-ring rounded-md px-2 py-1.5 text-sm font-medium text-chalk-muted transition-colors hover:text-chalk'
+const NAV_LINK =
+  'focus-ring rounded-md px-2 py-1.5 text-sm font-medium text-chalk-muted transition-colors hover:text-chalk'
 
 export function PublicLayout() {
   return (
@@ -36,7 +37,10 @@ export function PublicLayout() {
             personenbezogenen Daten eingeben.
           </p>
           <p className="mt-2">
-            <Link to="/datenschutz" className="focus-ring rounded-sm font-medium text-primary underline-offset-4 hover:underline">
+            <Link
+              to="/datenschutz"
+              className="focus-ring rounded-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
               Datenschutzhinweise
             </Link>
           </p>

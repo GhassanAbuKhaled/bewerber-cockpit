@@ -93,7 +93,11 @@ for (const size of SIZES.filter((candidate) => !process.env.SHOT_SIZE || candida
     await page.waitForTimeout(500)
   }
   // The radio inputs are visually hidden; a person taps the card around them.
-  const choose = (label) => page.locator('label').filter({ hasText: new RegExp(`^${label}$`) }).click()
+  const choose = (label) =>
+    page
+      .locator('label')
+      .filter({ hasText: new RegExp(`^${label}$`) })
+      .click()
   const login = async (who) => {
     await page.goto(`${BASE}#/`)
     await page.evaluate(() => localStorage.clear())
@@ -188,11 +192,18 @@ for (const size of SIZES.filter((candidate) => !process.env.SHOT_SIZE || candida
     await open('/dashboard?ansicht=pipeline')
     await shot('dash-2-pipeline')
     await open('/dashboard')
-    await page.getByRole('link', { name: /Olena Kovalenko/ }).first().click()
+    await page
+      .getByRole('link', { name: /Olena Kovalenko/ })
+      .first()
+      .click()
     await page.waitForTimeout(1300)
     await shot('dash-3-drawer')
     if (!mobile) {
-      await page.getByRole('dialog').locator('.overflow-y-auto').first().evaluate((node) => node.scrollTo(0, 99_999))
+      await page
+        .getByRole('dialog')
+        .locator('.overflow-y-auto')
+        .first()
+        .evaluate((node) => node.scrollTo(0, 99_999))
       await page.waitForTimeout(300)
       await shot('dash-3-drawer-unten')
     } else {

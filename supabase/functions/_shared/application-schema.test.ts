@@ -80,9 +80,7 @@ describe('applicationSchema: valid input', () => {
 
 describe('applicationSchema: invalid input', () => {
   it('requires the GDPR consent to be an explicit yes', () => {
-    expect(errorsFor({ consent: false }).consent).toBe(
-      'Bitte stimmen Sie der Verarbeitung Ihrer Daten zu.',
-    )
+    expect(errorsFor({ consent: false }).consent).toBe('Bitte stimmen Sie der Verarbeitung Ihrer Daten zu.')
     expect(errorsFor({ consent: undefined })).toHaveProperty('consent')
     expect(errorsFor({ consent: 'true' })).toHaveProperty('consent')
   })

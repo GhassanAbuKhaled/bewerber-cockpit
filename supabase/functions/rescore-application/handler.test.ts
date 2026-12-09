@@ -22,9 +22,7 @@ function createDeps(previous: ScoringStatus = 'done', overrides: Partial<Rescore
   const logs: string[] = []
   const deps: RescoreDeps = {
     registerRescore: vi.fn(async () => true),
-    findOwnApplication: vi.fn(async (id: string) =>
-      id === OWN_ID ? { id: OWN_ID, scoring_status: previous } : null,
-    ),
+    findOwnApplication: vi.fn(async (id: string) => (id === OWN_ID ? { id: OWN_ID, scoring_status: previous } : null)),
     setScoringStatus: vi.fn(async (id: string, status: ScoringStatus) => {
       statusWrites.push([id, status])
     }),
@@ -35,9 +33,11 @@ function createDeps(previous: ScoringStatus = 'done', overrides: Partial<Rescore
   return { deps, statusWrites, logs }
 }
 
-const unreachable = vi.fn(
-  async (): Promise<TriggerResult> => ({ ok: false, reason: 'unreachable', detail: 'fetch failed' }),
-)
+const unreachable = vi.fn(async (): Promise<TriggerResult> => ({
+  ok: false,
+  reason: 'unreachable',
+  detail: 'fetch failed',
+}))
 
 describe('rescore-application', () => {
   it('marks the application as pending, then starts the scoring', async () => {

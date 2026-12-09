@@ -43,7 +43,9 @@ export function ScoringState({ application, compact = false, className }: Scorin
   // Seed rows carry a prepared example score; only real workflow runs say "n8n".
   const byN8n = application.scored_by === 'n8n'
   return (
-    <span className={cn('inline-flex flex-wrap items-center gap-x-1.5 text-[0.8125rem] text-muted-foreground', className)}>
+    <span
+      className={cn('inline-flex flex-wrap items-center gap-x-1.5 text-[0.8125rem] text-muted-foreground', className)}
+    >
       <span className="inline-flex items-center gap-1 font-medium text-moss">
         <CircleCheckIcon className="size-3.5" aria-hidden="true" />
         {byN8n ? 'Von n8n bewertet' : 'Beispielbewertung (Demo-Daten)'}

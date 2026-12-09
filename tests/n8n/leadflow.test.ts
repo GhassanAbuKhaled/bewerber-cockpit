@@ -138,9 +138,11 @@ describe('AI request', () => {
   it('asks for a fixed JSON structure for one employer', () => {
     for (const request of buildRequests()) {
       expect(request.output_config.format.type).toBe('json_schema')
-      expect([...request.output_config.format.schema.required].sort()).toEqual(
-        ['bedarf_score', 'begruendung', 'kategorie'],
-      )
+      expect([...request.output_config.format.schema.required].sort()).toEqual([
+        'bedarf_score',
+        'begruendung',
+        'kategorie',
+      ])
       expect(request.output_config.format.schema.additionalProperties).toBe(false)
       expect(request).not.toHaveProperty('temperature')
     }

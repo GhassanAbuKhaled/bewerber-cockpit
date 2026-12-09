@@ -30,7 +30,11 @@ function NeedBar({ score }: { score: number | null }) {
   return (
     <div
       role="img"
-      aria-label={score === null ? 'Personalbedarf noch nicht bewertet' : `Personalbedarf ${score} von 100, ${NEED_LEVEL_LABELS[level]}`}
+      aria-label={
+        score === null
+          ? 'Personalbedarf noch nicht bewertet'
+          : `Personalbedarf ${score} von 100, ${NEED_LEVEL_LABELS[level]}`
+      }
     >
       <div className="flex items-center gap-3">
         <span className="h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-linen-200">
@@ -38,7 +42,12 @@ function NeedBar({ score }: { score: number | null }) {
         </span>
         <span className="tabular w-7 text-right text-[0.9375rem] font-semibold">{score ?? '–'}</span>
       </div>
-      <span className={cn('mt-1.5 inline-flex h-6 items-center rounded-full px-2.5 text-[0.8125rem] font-medium', NEED_TONE[level].chip)}>
+      <span
+        className={cn(
+          'mt-1.5 inline-flex h-6 items-center rounded-full px-2.5 text-[0.8125rem] font-medium',
+          NEED_TONE[level].chip,
+        )}
+      >
         {NEED_LEVEL_LABELS[level]}
       </span>
     </div>
@@ -140,7 +149,11 @@ export function LeadsPage() {
       </p>
 
       <div className="space-y-3">
-        <div className="scrollbar-none -mx-4 overflow-x-auto px-4" role="group" aria-label="Nach Art der Einrichtung filtern">
+        <div
+          className="scrollbar-none -mx-4 overflow-x-auto px-4"
+          role="group"
+          aria-label="Nach Art der Einrichtung filtern"
+        >
           <div className="flex w-max gap-2">
             <Chip active={category === 'alle'} onClick={() => setCategory('alle')}>
               Alle <span className="tabular opacity-70">{rows.length}</span>
@@ -177,7 +190,9 @@ export function LeadsPage() {
                 onClick={() => setNeed(option.value)}
                 className={cn(
                   'focus-ring h-8 flex-1 cursor-pointer rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150',
-                  need === option.value ? 'bg-card text-petrol-900 shadow-raised' : 'text-muted-foreground hover:text-foreground',
+                  need === option.value
+                    ? 'bg-card text-petrol-900 shadow-raised'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {option.label}
@@ -294,7 +309,9 @@ export function LeadsPage() {
                     <td className="px-4 py-4">
                       <NeedBar score={lead.need_score} />
                     </td>
-                    <td className="tabular px-4 py-4 text-right text-[0.9375rem] font-semibold">{lead.open_positions}</td>
+                    <td className="tabular px-4 py-4 text-right text-[0.9375rem] font-semibold">
+                      {lead.open_positions}
+                    </td>
                     <td className="max-w-md px-4 py-4 leading-snug text-pretty">{lead.reasoning}</td>
                     <td className="py-4 pr-5 pl-4 text-muted-foreground">
                       <time dateTime={lead.last_seen_at} title={formatDateTime(lead.last_seen_at)}>

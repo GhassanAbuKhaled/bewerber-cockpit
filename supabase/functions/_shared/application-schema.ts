@@ -7,13 +7,7 @@
 import { z } from 'zod'
 import { normalizePhone } from './phone.ts'
 
-export const JOB_GROUPS = [
-  'pflegefachkraft',
-  'pflegehilfskraft',
-  'betreuungskraft',
-  'mfa',
-  'sonstige',
-] as const
+export const JOB_GROUPS = ['pflegefachkraft', 'pflegehilfskraft', 'betreuungskraft', 'mfa', 'sonstige'] as const
 export type JobGroup = (typeof JOB_GROUPS)[number]
 
 export const JOB_GROUP_LABELS: Record<JobGroup, string> = {

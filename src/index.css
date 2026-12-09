@@ -1,9 +1,9 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 /* Self-hosted fonts: no request to Google Fonts, no IP address leaves for a font (DSGVO). */
-@import "@fontsource-variable/atkinson-hyperlegible-next";
-@import "@fontsource-variable/hedvig-letters-serif";
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource-variable/hedvig-letters-serif';
 
 /*
  * The demo has one (light) theme. Without this line Tailwind would switch the
@@ -243,12 +243,7 @@
  * and its background-clip would leave a skeleton without any paint.
  */
 @utility sheen {
-  background-image: linear-gradient(
-    100deg,
-    var(--sheen-base) 35%,
-    var(--sheen-peak) 50%,
-    var(--sheen-base) 65%
-  );
+  background-image: linear-gradient(100deg, var(--sheen-base) 35%, var(--sheen-peak) 50%, var(--sheen-base) 65%);
   background-size: 200% 100%;
   animation: var(--animate-sheen);
 }
