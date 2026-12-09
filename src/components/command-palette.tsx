@@ -107,13 +107,24 @@ export function CommandPalette({ tone = 'petrol' }: { tone?: 'petrol' | 'light' 
           aria-label={`Suchen (${shortcut})`}
           className={
             tone === 'petrol'
-              ? 'focus-ring flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-white/10 px-2.5 text-sm text-chalk-muted transition-colors hover:bg-white/15 hover:text-chalk sm:w-52 sm:px-3'
+              ? // In the top bar only from lg on as a wide field: below that the areas need the room.
+                'focus-ring flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-white/10 px-2.5 text-sm text-chalk-muted transition-colors hover:bg-white/15 hover:text-chalk lg:w-52 lg:px-3'
               : 'focus-ring flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-linen-300 bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-petrol-300 hover:bg-petrol-50 sm:w-52'
           }
         >
           <SearchIcon className="size-4 shrink-0" aria-hidden="true" />
-          <span className="hidden flex-1 text-left sm:block">Suchen</span>
-          <kbd className="hidden font-sans text-xs opacity-80 sm:block">{shortcut}</kbd>
+          <span className={tone === 'petrol' ? 'hidden flex-1 text-left lg:block' : 'hidden flex-1 text-left sm:block'}>
+            Suchen
+          </span>
+          <kbd
+            className={
+              tone === 'petrol'
+                ? 'hidden font-sans text-xs opacity-80 lg:block'
+                : 'hidden font-sans text-xs opacity-80 sm:block'
+            }
+          >
+            {shortcut}
+          </kbd>
         </button>
       </Dialog.Trigger>
 

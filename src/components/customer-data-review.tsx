@@ -25,20 +25,35 @@ import {
   type Passage,
 } from '@/lib/customer-data'
 
-const STATUS_TONE: Record<DisplayStatus, string> = {
-  belegt: 'text-moss',
-  geklaert: 'text-petrol-700',
-  widerspruch: 'text-honey-ink',
-  fehlt: 'text-honey-ink',
-  zitat_fehlt: 'text-rust',
-  leer: 'font-normal text-muted-foreground',
+/**
+ * The chip of each status, in the tints of the status chips on the page "Bewerbungen". The thin ring
+ * keeps a chip visible on a row that is itself tinted yellow, as an open row is.
+ */
+const STATUS_CHIP: Record<DisplayStatus, string> = {
+  belegt: 'bg-moss-soft text-moss ring-moss/20',
+  geklaert: 'bg-petrol-50 text-petrol-800 ring-petrol-700/20',
+  widerspruch: 'bg-honey-200/70 text-honey-ink ring-honey/60',
+  fehlt: 'bg-honey-200/70 text-honey-ink ring-honey/60',
+  zitat_fehlt: 'bg-rust-soft text-rust ring-rust/25',
+  leer: 'bg-linen-200 text-muted-foreground ring-linen-300',
+}
+
+/** The dot has the colour of the field's bar in the band above; an empty ring where something is missing. */
+const STATUS_DOT: Record<DisplayStatus, string> = {
+  ...BAR_TONE,
+  fehlt: 'border-[1.5px] border-honey-ink',
+  leer: 'border-[1.5px] border-ink-muted/50',
 }
 
 function StatusLabel({ status }: { status: DisplayStatus }) {
-  const done = status === 'belegt' || status === 'geklaert'
   return (
-    <span className={cn('inline-flex items-center gap-1 text-[0.9375rem] font-semibold', STATUS_TONE[status])}>
-      {done && <CheckIcon className="size-4" aria-hidden="true" />}
+    <span
+      className={cn(
+        'inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] font-medium whitespace-nowrap ring-1 ring-inset',
+        STATUS_CHIP[status],
+      )}
+    >
+      <span className={cn('size-2 shrink-0 rounded-full', STATUS_DOT[status])} aria-hidden="true" />
       {STATUS_LABELS[status]}
     </span>
   )
@@ -102,6 +117,11 @@ export function CustomerDataReview({ data, action }: ReviewProps) {
   /** Which field a legend item showed last, so the next click on it goes one further. */
   const [legendStep, setLegendStep] = useState<{ status: DisplayStatus; index: number } | null>(null)
   const sourcesRef = useRef<HTMLElement>(null)
+  const sourceTabsRef = useRef<HTMLDivElement>(null)
+  /** The open tab of the original texts. */
+  const [sourceTab, setSourceTab] = useState<Source>(SOURCES[0])
+  /** The passage a quote was clicked for. A new object per click, so a second click counts again. */
+  const [passageJump, setPassageJump] = useState<{ id: string } | null>(null)
 
   const review = useMemo(() => reviewOf(data, decisions), [data, decisions])
   const proof = useMemo(() => locateQuotes(data), [data])
@@ -149,26 +169,54 @@ export function CustomerDataReview({ data, action }: ReviewProps) {
     }
   }, [jump])
 
-  /** Shows the place of a quote in the original text. */
-  function showPassage(passage: Passage) {
+  /** Shows the place of a quote in the original text: its tab first, then the passage, in gold. */
+  function showPassage(passage: Passage, source: Source) {
+    setSourceTab(source)
     setActivePassage(passage.id)
-    const mark = document.getElementById(passage.id)
+    setPassageJump({ id: passage.id })
+  }
+
+  useEffect(() => {
+    if (!passageJump) return
+    // A newly opened tab renders its text one step after the tab itself: look for the passage a frame later.
+    const frame = window.requestAnimationFrame(() => {
+      const mark = document.getElementById(passageJump.id)
+      const panel = sourcesRef.current
+      if (!mark || !panel) return
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+      if (panel.scrollHeight > panel.clientHeight + 1) {
+        // Beside the data: only the panel scrolls, the page stays where the reader is. The passage goes
+        // to the middle of what is visible of the text: under the tabs, and above the bottom of the
+        // window, which the panel runs past near the top of the page.
+        const box = panel.getBoundingClientRect()
+        const place = mark.getBoundingClientRect()
+        const top = sourceTabsRef.current?.getBoundingClientRect().bottom ?? box.top
+        const middle = (top + Math.min(box.bottom, window.innerHeight)) / 2
+        const target = Math.min(
+          Math.max(panel.scrollTop + (place.top + place.bottom) / 2 - middle, 0),
+          panel.scrollHeight - panel.clientHeight,
+        )
+        panel.scrollTo({ top: target, behavior })
+        // A short text cannot scroll that far, and near the top of the page the panel still runs past
+        // the bottom of the window: then the page scrolls the rest, until the passage is in view.
+        const moved = target - panel.scrollTop
+        if (place.bottom - moved > window.innerHeight - 24) {
+          window.scrollBy({ top: (place.top + place.bottom) / 2 - moved - window.innerHeight / 2, behavior })
+        }
+      } else {
+        // Below the data (narrow screen): the page scrolls to the place.
+        mark.scrollIntoView({ block: 'center', behavior })
+      }
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [passageJump])
+
+  /** A tab of the original texts was picked: its text starts right under the tabs. */
+  function pickSource(source: Source) {
+    setSourceTab(source)
     const panel = sourcesRef.current
-    if (!mark || !panel) return
-    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-    if (panel.scrollHeight > panel.clientHeight + 1) {
-      // Beside the data: only the panel scrolls, the page stays where the reader is.
-      // Near the top of the page the panel runs past the bottom of the window, so the
-      // passage goes to the middle of the part that is on screen, not of the whole panel.
-      const box = panel.getBoundingClientRect()
-      const place = mark.getBoundingClientRect()
-      const stickyTop = parseFloat(getComputedStyle(panel).top) || 0
-      const middle = (Math.max(box.top, stickyTop) + Math.min(box.bottom, window.innerHeight)) / 2
-      panel.scrollTo({ top: panel.scrollTop + (place.top + place.bottom) / 2 - middle, behavior })
-    } else {
-      // Below the data (narrow screen): the page scrolls to the place.
-      mark.scrollIntoView({ block: 'center', behavior })
-    }
+    const tabs = sourceTabsRef.current
+    if (panel && tabs && panel.scrollTop > tabs.offsetTop) panel.scrollTop = tabs.offsetTop
   }
 
   /** A quote that was found is a button that shows its place in the original text. */
@@ -189,7 +237,7 @@ export function CustomerDataReview({ data, action }: ReviewProps) {
     return (
       <button
         type="button"
-        onClick={() => showPassage(passage)}
+        onClick={() => showPassage(passage, entry.quelle)}
         aria-label={`Zitat im ${entry.quelle} zeigen: ${entry.zitat}`}
         className={cn(
           style,
@@ -234,7 +282,7 @@ export function CustomerDataReview({ data, action }: ReviewProps) {
 
   return (
     <div className="space-y-7">
-      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4 border-b-2 border-petrol-950 pb-5">
+      <header className="flex flex-col gap-x-6 gap-y-5 border-b-2 border-petrol-950 pb-5 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h1 className="display text-4xl sm:text-[2.75rem]">Kundendaten zur Prüfung</h1>
           {customer.length > 0 && (
@@ -248,7 +296,8 @@ export function CustomerDataReview({ data, action }: ReviewProps) {
             </dl>
           )}
         </div>
-        <div className="flex flex-col items-start gap-3 sm:items-end">
+        {/* Under the title the status and the action stand in one row; beside it (lg) one above the other. */}
+        <div className="flex flex-wrap items-center gap-3 lg:shrink-0 lg:flex-col lg:items-end">
           <p
             role="status"
             className={cn(
@@ -287,7 +336,7 @@ export function CustomerDataReview({ data, action }: ReviewProps) {
         </ul>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_28rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_32rem]">
         <div className="min-w-0 space-y-12">
           <section aria-labelledby="offene-punkte">
             <h2 id="offene-punkte" className="display mb-4 text-[1.75rem]">
@@ -560,34 +609,60 @@ export function CustomerDataReview({ data, action }: ReviewProps) {
               wurde.
             </p>
           </div>
-          {SOURCES.map((source) => (
-            <section key={source} className="border-b border-linen-300 px-5 py-4 last:border-b-0">
-              <h3 className="mb-2 font-bold">{source}</h3>
-              <p className="text-[0.9375rem] leading-[1.7] whitespace-pre-wrap">
-                {splitByPassages(data.quellen[source], proof.passages[source]).map((part, index) =>
-                  part.passage ? (
-                    <mark
-                      key={index}
-                      id={part.passage.id}
-                      className={cn(
-                        'rounded-[3px] box-decoration-clone px-0.5 py-px transition-[background-color,box-shadow] duration-500',
-                        // Yellow means "open" on this page; a passage is only a place, so it stays quiet.
-                        part.passage.vertraulich ? 'bg-petrol-950 text-chalk' : 'bg-petrol-100 text-inherit',
-                        activePassage === part.passage.id &&
-                          (part.passage.vertraulich
-                            ? 'shadow-[0_0_0_1px_var(--card),0_0_0_4px_var(--petrol-700)]'
-                            : 'bg-petrol-200 shadow-[0_0_0_3px_var(--petrol-700)]'),
-                      )}
-                    >
-                      {part.text}
-                    </mark>
-                  ) : (
-                    <span key={index}>{part.text}</span>
-                  ),
-                )}
-              </p>
-            </section>
-          ))}
+          <Tabs.Root value={sourceTab} onValueChange={(value) => pickSource(value as Source)}>
+            {/* Beside the data the tabs stay at the top of the panel while the text scrolls under them. */}
+            <Tabs.List
+              ref={sourceTabsRef}
+              aria-label="Originaltext"
+              className="z-10 flex gap-6 border-b border-linen-300 bg-card px-5 lg:sticky lg:top-0"
+            >
+              {SOURCES.map((source) => (
+                <Tabs.Trigger
+                  key={source}
+                  value={source}
+                  className={cn(
+                    'focus-ring -mb-px flex cursor-pointer items-center gap-2 border-b-[3px] border-transparent pt-3.5 pb-3 text-[0.9375rem] font-semibold text-ink-muted transition-colors hover:text-ink',
+                    'data-[state=active]:border-petrol-950 data-[state=active]:text-petrol-950',
+                  )}
+                >
+                  {source}
+                  <span className="tabular rounded-full bg-linen-200 px-1.5 py-px text-xs font-medium text-muted-foreground">
+                    {proof.passages[source].length}
+                    <span className="sr-only"> markierte Stellen</span>
+                  </span>
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
+            {SOURCES.map((source) => (
+              <Tabs.Content key={source} value={source} className="focus-ring px-5 py-4">
+                <p className="text-[0.9375rem] leading-[1.7] whitespace-pre-wrap">
+                  {splitByPassages(data.quellen[source], proof.passages[source]).map((part, index) =>
+                    part.passage ? (
+                      <mark
+                        key={index}
+                        id={part.passage.id}
+                        className={cn(
+                          'rounded-[3px] box-decoration-clone px-0.5 py-px transition-[background-color,box-shadow] duration-500',
+                          // At rest a passage is only a place, so it stays quiet.
+                          part.passage.vertraulich ? 'bg-petrol-950 text-chalk' : 'bg-petrol-100 text-inherit',
+                          // The passage of the quote just clicked turns gold; a confidential one keeps its
+                          // dark fill and gets a gold ring, so it still reads as confidential.
+                          activePassage === part.passage.id &&
+                            (part.passage.vertraulich
+                              ? 'shadow-[0_0_0_1px_var(--card),0_0_0_4px_var(--honey)]'
+                              : 'bg-honey text-petrol-950 shadow-[0_0_0_2px_var(--honey)]'),
+                        )}
+                      >
+                        {part.text}
+                      </mark>
+                    ) : (
+                      <span key={index}>{part.text}</span>
+                    ),
+                  )}
+                </p>
+              </Tabs.Content>
+            ))}
+          </Tabs.Root>
         </aside>
       </div>
 

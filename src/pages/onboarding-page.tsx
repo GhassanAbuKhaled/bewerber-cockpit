@@ -1,9 +1,10 @@
-import { RotateCcwIcon, SparklesIcon, TriangleAlertIcon } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { Loader2Icon, RotateCcwIcon, SparklesIcon, TriangleAlertIcon } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
 import { CustomerDataReview } from '@/components/customer-data-review'
 import { ErrorNote } from '@/components/empty-state'
 import { PageLoading } from '@/components/page-loading'
+import { RunLog } from '@/components/run-log'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/auth-context'
@@ -13,21 +14,6 @@ import { FunctionCallError, useExtractCustomerData, useProfile } from '@/lib/que
 /** Both text fields: the same height, tied to the window, so the button below stays in view. */
 const TEXT_FIELD =
   'scrollbar-quiet field-sizing-fixed h-[calc(100dvh-29rem)] min-h-56 resize-none border-linen-300 leading-relaxed md:text-[0.9375rem]'
-
-/** Seconds since a run started, for the waiting line. */
-function useElapsedSeconds(running: boolean): number {
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    if (!running) return
-    const started = Date.now()
-    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
-    return () => {
-      window.clearInterval(timer)
-      setSeconds(0)
-    }
-  }, [running])
-  return seconds
-}
 
 /**
  * Onboarding of a new customer, step 3 of the campaign process: the filled-in
@@ -46,7 +32,6 @@ export function OnboardingPage() {
   /** The form is open until a run has succeeded, and again when the texts are changed. */
   const [editing, setEditing] = useState(true)
   const extract = useExtractCustomerData()
-  const seconds = useElapsedSeconds(extract.isPending)
 
   if (profile.isPending) return <PageLoading />
   if (!isAgency) return <Navigate to="/dashboard" replace />
@@ -122,14 +107,15 @@ export function OnboardingPage() {
 
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
           <Button type="submit" size="lg" disabled={extract.isPending}>
-            <SparklesIcon aria-hidden="true" />
-            Kundendaten auslesen
+            {extract.isPending ? (
+              <Loader2Icon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            ) : (
+              <SparklesIcon aria-hidden="true" />
+            )}
+            {extract.isPending ? 'Wird ausgelesen' : 'Kundendaten auslesen'}
           </Button>
           {extract.isPending ? (
-            <p role="status" className="font-medium">
-              <span className="sheen-text">Die KI liest beide Texte, danach prüft Code jedes Zitat …</span>{' '}
-              <span className="tabular text-muted-foreground">{seconds} s</span>
-            </p>
+            <RunLog />
           ) : (
             <p className="text-sm text-muted-foreground">Dauert etwa 15 Sekunden. Jeder Lauf ist eine KI-Anfrage.</p>
           )}

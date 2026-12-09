@@ -80,7 +80,7 @@ export function FieldBand({ fields, shownKey, onSelect }: FieldBandProps) {
                   animationDelay: `${0.1 + (at / count) * 0.75}s`,
                 }}
                 className={cn(
-                  'group focus-ring relative h-4 origin-bottom animate-bar-in cursor-pointer rounded-[3px] transition-[background-color,translate] duration-300 hover:-translate-y-0.5 motion-reduce:animate-none motion-reduce:hover:translate-y-0',
+                  'group focus-ring relative h-8 origin-bottom animate-bar-in cursor-pointer rounded-[3px] transition-[background-color,translate] duration-300 hover:-translate-y-0.5 motion-reduce:animate-none motion-reduce:hover:translate-y-0',
                   BAR_TONE[field.anzeigeStatus],
                 )}
               >
@@ -118,7 +118,7 @@ export function FieldBand({ fields, shownKey, onSelect }: FieldBandProps) {
       {shownKey && markerX !== null && (
         <motion.span
           aria-hidden="true"
-          className="pointer-events-none absolute top-5 left-0 h-0 w-0 border-x-[5px] border-b-[6px] border-x-transparent border-b-petrol-950"
+          className="pointer-events-none absolute top-9 left-0 h-0 w-0 border-x-[5px] border-b-[6px] border-x-transparent border-b-petrol-950"
           initial={false}
           animate={{ x: markerX - 5 }}
           transition={{ type: 'spring', stiffness: 520, damping: 40 }}

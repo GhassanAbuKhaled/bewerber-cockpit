@@ -68,9 +68,9 @@ export function DashboardLayout() {
               {organisation && (
                 <span className="hidden max-w-48 truncate text-sm text-chalk-muted lg:block">{organisation}</span>
               )}
-              <Button variant="ghost-chalk" size="sm" className="px-2 sm:px-3" onClick={signOut} aria-label="Abmelden">
+              <Button variant="ghost-chalk" size="sm" className="px-2 md:px-3" onClick={signOut} aria-label="Abmelden">
                 <LogOutIcon aria-hidden="true" />
-                <span className="hidden sm:inline">Abmelden</span>
+                <span className="hidden md:inline">Abmelden</span>
               </Button>
             </div>
           </div>
