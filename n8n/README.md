@@ -9,6 +9,7 @@ den Workflow über einen Webhook auf, der Browser nie.
 | `.env.example` | Vorlage für alle Geheimnisse und Einstellungen |
 | `bewerbung-bewerten.json` | Export des Workflows „Bewerbung bewerten“ |
 | `leadflow.json` | Export des Workflows „Leadflow“ (Bonus, Abschnitt 9) |
+| `kundendaten-auslesen.json` | Export des Workflows „Kundendaten auslesen“ (Prototyp, Abschnitt 10) |
 | `beispiel-stellenanzeigen.csv` | Erfundene Stellenanzeigen als Quelle für den Leadflow |
 | `credentials.mailpit.json` | SMTP-Zugang zum lokalen Mailpit (enthält kein Geheimnis) |
 | `Caddyfile` | Proxy vor dem Tunnel: lässt nur Webhook-Aufrufe durch |
@@ -282,6 +283,92 @@ ungültig, wird nichts gespeichert. Im Cockpit sieht es die Agentur unter „Lea
 Mehrere Läufe erzeugen keine Dubletten: Gespeichert wird per Upsert auf
 Arbeitgeber und Ort. Der Workflow verschickt nichts. Warum die Quelle eine
 Beispieldatei ist, steht in der README im Hauptordner.
+
+## 10. Prototyp: Kundendaten auslesen
+
+Der Workflow liest aus einem ausgefüllten Fragebogen und dem Transkript eines
+Onboarding-Gesprächs die Kundendaten für eine Stellenkampagne aus. Gestartet
+wird er im Cockpit auf der Seite „Onboarding“, sichtbar nur für die
+Agentur-Rolle. Beide Texte sind dort ein erfundenes Beispiel und schon
+ausgefüllt.
+
+Der Weg ist derselbe wie bei einer Bewerbung: Seite → Edge Function
+`extract-customer-data` → Webhook dieses Workflows → geprüfte Daten als JSON
+zurück → die Seite zeigt sie. Der Browser spricht nie direkt mit n8n. Die
+Funktion prüft Anmeldung, Rolle und Rate-Limit (10 Läufe in 10 Minuten je
+Benutzer). Gespeichert wird im Prototyp nichts.
+
+1. Importieren und veröffentlichen (`npm run n8n:import` erledigt das mit):
+   ```bash
+   docker compose exec n8n n8n import:workflow --input=/import/kundendaten-auslesen.json
+   docker compose exec n8n n8n publish:workflow --id=KundendatenAuslesen
+   ```
+2. Im Cockpit als Agentur anmelden, „Onboarding“ öffnen und auf „Kundendaten
+   auslesen“ klicken. Nach etwa 15 Sekunden erscheint „Kundendaten zur
+   Prüfung“. Jeder Lauf kostet eine KI-Anfrage.
+3. Ohne Cockpit prüfen:
+   ```bash
+   curl -i -X POST http://localhost:5678/webhook/kundendaten-auslesen \
+     -H 'content-type: application/json' -d '{}'                  # 401: Secret fehlt
+   ```
+
+Die Funktion braucht keine eigene Einstellung: Sie nimmt die Adresse aus
+`N8N_WEBHOOK_URL` und ersetzt den letzten Teil durch `kundendaten-auslesen`.
+Das Secret ist dasselbe. Nur wenn der Workflow auf einem anderen n8n läuft,
+`N8N_CUSTOMER_DATA_WEBHOOK_URL` setzen.
+
+Was der Workflow macht:
+
+- Der Webhook verlangt das Secret. Ohne Secret antwortet er mit 401, bevor die
+  KI gefragt wird.
+- Die KI trägt zu jedem Feld nur Angaben ein, jede mit Wert, Quelle
+  (Fragebogen oder Gespräch) und wörtlichem Zitat. Einen Platz für einen
+  „endgültigen“ Wert gibt es im Schema nicht.
+- Geprüft wird im Code, nicht durch die KI: das Format der Antwort, jedes Zitat
+  (steht es wirklich im Text?), Widersprüche zwischen den Quellen und fehlende
+  Pflichtfelder. Bei einem Widerspruch bleiben beide Werte stehen. Fehlt ein
+  Pflichtfeld, entsteht eine Rückfrage an den Kunden.
+- Ist die Antwort ungültig, gibt es einen zweiten Versuch. Danach antwortet der
+  Workflow mit 422 und „Manuell prüfen“ samt Grund, und der Lauf endet rot. Die
+  Seite zeigt die Meldung. Zum Ausprobieren: `node n8n/mock-ki.mjs ungueltig`
+  (Abschnitt 7).
+- Die Antwort enthält die Felder, die offenen Punkte und beide Originaltexte.
+  Wie das aussieht, entscheidet das Cockpit.
+
+Was die Seite „Onboarding“ daraus macht:
+
+- Zuerst stehen die offenen Punkte, bei einem Widerspruch beide Werte
+  nebeneinander, jeder mit Quelle und Zitat.
+- Ein Mensch klärt jeden offenen Punkt auf der Seite: einen der beiden Werte
+  wählen, die Antwort des Kunden eintragen oder ein Zitat im Original nachlesen
+  und bestätigen. Status und Vorschau ändern sich sofort. Das Feld trägt danach
+  den Vermerk „Von Hand geklärt“.
+- Ein Klick auf ein Zitat zeigt die Stelle im Originaltext daneben.
+- Die Rückfrage an den Kunden baut eine feste Vorlage. Verschickt wird nichts.
+- „Daraus entsteht“ füllt eine feste Textvorlage ohne KI. Ein offenes Feld
+  erscheint dort als „noch offen“.
+- Was vertraulich gesagt wurde, steht in einem eigenen Block. Die Vorlage kennt
+  diese Angaben nicht.
+
+Gut zu wissen:
+
+- Lokal muss `N8N_WEBHOOK_SECRET` in `supabase/functions/.env` derselbe Wert
+  sein wie in `n8n/.env`. Sonst antwortet der Workflow mit 401 und die Seite
+  meldet „gerade nicht erreichbar“.
+- Über den Tunnel kommen höchstens 16 KB je Aufruf durch (`Caddyfile`). Das
+  reicht für das Beispiel (rund 2 KB), nicht für ein langes Transkript. Die
+  Seite meldet dann, dass die Texte zu lang sind. Lokal gibt es diese Grenze
+  nicht, dort gelten 20.000 Zeichen je Text.
+- Die Entscheidungen auf der Seite gelten nur im offenen Fenster. Nach einem
+  Neuladen ist die Seite wieder beim Formular.
+- Die API lehnt ein zu großes Antwort-Schema ab („The compiled grammar is too
+  large“). Deshalb ist die Angabe im Schema nur einmal je Art beschrieben
+  (`$defs`). Gemessen am 09.12.2026: 24 Felder gehen, 28 nicht mehr.
+- n8n behält jeden Lauf mit beiden Texten 7 Tage in seiner Liste (Abschnitt 6).
+  Für echte Kundendaten wäre das vor dem Betrieb zu klären.
+- Tests: `tests/n8n/kundendaten-auslesen.test.ts` (Workflow),
+  `supabase/functions/extract-customer-data/handler.test.ts` (Funktion) und
+  `src/lib/customer-data.test.ts` (Seite).
 
 ## Workflow ändern und neu exportieren
 

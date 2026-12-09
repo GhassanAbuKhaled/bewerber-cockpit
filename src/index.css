@@ -160,6 +160,15 @@
   --animate-sheen: sheen 1.8s linear infinite;
   --animate-sweep: sweep 1.4s linear infinite;
   --animate-pulse-dot: pulse-dot 2s ease-out infinite;
+  /* "backwards": hidden while it waits, and the hover lift of a bar works again once it is in. */
+  --animate-bar-in: bar-in 0.45s cubic-bezier(0.2, 0, 0, 1) backwards;
+
+  @keyframes bar-in {
+    from {
+      opacity: 0;
+      transform: scaleY(0.15);
+    }
+  }
 
   @keyframes sheen {
     from {

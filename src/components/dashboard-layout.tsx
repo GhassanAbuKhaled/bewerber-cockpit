@@ -45,9 +45,14 @@ export function DashboardLayout() {
             >
               {profile.data &&
                 (isAgency ? (
-                  <NavLink to="/dashboard/leads" className={navClass}>
-                    Leads
-                  </NavLink>
+                  <>
+                    <NavLink to="/dashboard/leads" className={navClass}>
+                      Leads
+                    </NavLink>
+                    <NavLink to="/dashboard/onboarding" className={navClass}>
+                      Onboarding
+                    </NavLink>
+                  </>
                 ) : (
                   <NavLink to="/dashboard" className={navClass}>
                     Bewerbungen

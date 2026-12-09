@@ -1,5 +1,7 @@
 /** Reads the Edge Function configuration (Supabase secrets) in one place. */
 import { parseAllowedOrigins } from './cors.ts'
+import type { OnboardingTexts } from './customer-data.ts'
+import { requestCustomerData, type ExtractResult } from './customer-data-webhook.ts'
 import { triggerScoring, type ScoringEvent, type TriggerResult } from './scoring-webhook.ts'
 
 export function allowedOrigins(): string[] {
@@ -32,5 +34,17 @@ export function startScoring(applicationId: string, event: ScoringEvent): Promis
   return triggerScoring(
     { url: Deno.env.get('N8N_WEBHOOK_URL'), secret: Deno.env.get('N8N_WEBHOOK_SECRET') },
     { applicationId, event },
+  )
+}
+
+/** Calls the n8n workflow "Kundendaten auslesen" and waits for its answer. */
+export function extractCustomerData(texts: OnboardingTexts): Promise<ExtractResult> {
+  return requestCustomerData(
+    {
+      url: Deno.env.get('N8N_CUSTOMER_DATA_WEBHOOK_URL'),
+      scoringUrl: Deno.env.get('N8N_WEBHOOK_URL'),
+      secret: Deno.env.get('N8N_WEBHOOK_SECRET'),
+    },
+    texts,
   )
 }

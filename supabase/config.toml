@@ -421,3 +421,7 @@ verify_jwt = false
 # the function runs, and the function verifies the user again.
 [functions.rescore-application]
 verify_jwt = true
+
+# Dashboard only, agency staff. Same rule: a valid user JWT is required.
+[functions.extract-customer-data]
+verify_jwt = true

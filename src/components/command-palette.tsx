@@ -2,6 +2,7 @@ import { Command } from 'cmdk'
 import {
   BriefcaseMedicalIcon,
   Building2Icon,
+  ClipboardCheckIcon,
   Columns3Icon,
   LayoutListIcon,
   LogInIcon,
@@ -84,6 +85,13 @@ export function CommandPalette({ tone = 'petrol' }: { tone?: 'petrol' | 'light' 
       to: '/dashboard/leads',
       icon: Building2Icon,
       keywords: ['arbeitgeber', 'personalbedarf'],
+      show: isAgency,
+    },
+    {
+      label: 'Onboarding',
+      to: '/dashboard/onboarding',
+      icon: ClipboardCheckIcon,
+      keywords: ['kundendaten', 'fragebogen', 'transkript', 'kampagne'],
       show: isAgency,
     },
     { label: 'Offene Stellen', to: '/stellen', icon: BriefcaseMedicalIcon, keywords: ['jobs', 'bewerben'], show: true },

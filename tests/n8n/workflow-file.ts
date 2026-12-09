@@ -7,12 +7,25 @@ import { readFileSync } from 'node:fs'
 export interface WorkflowNode {
   name: string
   type: string
+  /** Place on the canvas: x and y. */
+  position: [number, number]
   parameters: {
     jsCode?: string
     queryParameters?: { parameters: { name: string; value: string }[] }
-    options?: Record<string, unknown>
+    options?: Record<string, unknown> & { responseCode?: number }
     subject?: string
     text?: string
+    /** Webhook: the request it takes and when it answers. */
+    httpMethod?: string
+    path?: string
+    responseMode?: string
+    /** Respond to Webhook: what the caller gets back. */
+    respondWith?: string
+    responseBody?: string
+    /** Stop and Error: the message of the failed run. */
+    errorMessage?: string
+    /** Sticky note: its text. */
+    content?: string
   }
   onError?: string
   retryOnFail?: boolean

@@ -8,6 +8,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ApplicationInput } from '@shared/application-schema.ts'
+import { customerDataSchema, type CustomerData, type OnboardingTexts } from '@shared/customer-data.ts'
 import type { Database } from './database.types'
 import { startOfLocalDay } from './kpis'
 import type { ApplicationStatus } from './labels'
@@ -272,6 +273,23 @@ export function useRescore() {
       if (error) throw await toFunctionCallError(error)
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['applications'] }),
+  })
+}
+
+/**
+ * "Kundendaten auslesen" on the page "Onboarding". The Edge Function hands the
+ * two texts to n8n and waits for the checked answer (about 15 seconds).
+ */
+export function useExtractCustomerData() {
+  return useMutation({
+    mutationFn: async (texts: OnboardingTexts): Promise<CustomerData> => {
+      const { data, error } = await supabase.functions.invoke<unknown>('extract-customer-data', { body: texts })
+      if (error) throw await toFunctionCallError(error)
+      // The function has checked the answer already; the page still does not render what it cannot read.
+      const parsed = customerDataSchema.safeParse(data)
+      if (!parsed.success) throw new FunctionCallError(502, { message: 'Die Antwort hatte nicht die erwartete Form.' })
+      return parsed.data
+    },
   })
 }
 

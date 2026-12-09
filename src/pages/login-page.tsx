@@ -106,7 +106,8 @@ export function LoginPage() {
             Demo-Zugänge
           </h2>
           <p className="mt-2 leading-relaxed text-honey-ink">
-            Zwei Einrichtungen mit erfundenen Bewerbungen. Jede sieht nur ihre eigenen. Die Agentur sieht nur Leads.
+            Zwei Einrichtungen mit erfundenen Bewerbungen. Jede sieht nur ihre eigenen. Die Agentur sieht Leads und das
+            Onboarding.
           </p>
           <div className="mt-5 grid gap-2.5">
             {DEMO_LOGINS.map((demo) => {

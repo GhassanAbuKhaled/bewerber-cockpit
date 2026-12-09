@@ -25,7 +25,7 @@ export const DEMO_LOGINS: readonly DemoLogin[] = [
   {
     key: 'agentur',
     label: 'Agentur',
-    hint: 'Sieht nur die Leads',
+    hint: 'Sieht Leads und Onboarding',
     email: 'demo.agentur@example.com',
     password: 'Demo-Agentur-2026',
   },

@@ -16,6 +16,9 @@ const DashboardLayout = lazy(() =>
 )
 const DashboardHome = lazy(() => import('@/pages/dashboard-home').then((module) => ({ default: module.DashboardHome })))
 const LeadsPage = lazy(() => import('@/pages/leads-page').then((module) => ({ default: module.LeadsPage })))
+const OnboardingPage = lazy(() =>
+  import('@/pages/onboarding-page').then((module) => ({ default: module.OnboardingPage })),
+)
 const LoginPage = lazy(() => import('@/pages/login-page').then((module) => ({ default: module.LoginPage })))
 const PrivacyPage = lazy(() => import('@/pages/privacy-page').then((module) => ({ default: module.PrivacyPage })))
 
@@ -56,6 +59,7 @@ export default function App() {
               <Route path="bewerbung/:id" element={null} />
             </Route>
             <Route path="leads" element={<LeadsPage />} />
+            <Route path="onboarding" element={<OnboardingPage />} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />

@@ -239,3 +239,35 @@ describe('rescore-application (end to end)', () => {
     expect(statuses[10]).toBe(429)
   })
 })
+
+describe('extract-customer-data (end to end)', () => {
+  // Only the guards in front of the workflow are tested here. A full run would
+  // be an AI call; the workflow itself is covered by tests/n8n.
+  const TEXTS = { fragebogen: 'Name der Einrichtung: Haus Beispiel', transkript: 'Anna: Wir zahlen 3.000 Euro.' }
+  let agentur: SupabaseClient
+
+  beforeAll(async () => {
+    agentur = await userClient('demo.agentur@example.com', 'Demo-Agentur-2026')
+  })
+
+  it('refuses visitors who are not logged in', async () => {
+    const result = await invoke(anon, 'extract-customer-data', TEXTS)
+    expect(result.status).toBe(401)
+  })
+
+  it('refuses a logged-in client: the page is for agency staff only', async () => {
+    const result = await invoke(klinik, 'extract-customer-data', TEXTS)
+
+    expect(result.status).toBe(403)
+    expect(result.body.error).toBe('forbidden')
+  })
+
+  it('tells agency staff in German which text is missing, without starting a run', async () => {
+    const result = await invoke(agentur, 'extract-customer-data', { ...TEXTS, transkript: '   ' })
+
+    expect(result.status).toBe(400)
+    expect(result.body.message).toContain('Transkript')
+    const runs = await admin.from('rate_limit_events').select('id', { count: 'exact', head: true })
+    expect(runs.count).toBe(0)
+  })
+})

@@ -8,10 +8,14 @@
  * score straight into the LOCAL database (docker exec into the Supabase
  * container). It never talks to a hosted project, and it leaves test
  * applications behind, so reset the local data afterwards (`supabase db reset`).
+ * On the page "Onboarding" it answers with a recorded example instead of
+ * asking the AI.
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
+// A recorded answer of the workflow "Kundendaten auslesen" (Node 24 reads the TypeScript file as it is).
+import { EXAMPLE_ANSWER } from '../src/lib/customer-data.fixture.ts'
 
 const BASE = process.env.SHOT_BASE ?? 'http://localhost:5173/bewerber-cockpit/'
 const OUT = process.argv[2] ?? 'docs/screenshots/all'
@@ -228,7 +232,40 @@ for (const size of SIZES.filter((candidate) => !process.env.SHOT_SIZE || candida
     await shot('leads-ganz', { fullPage: true })
   }
 
-  // 5. The rest.
+  // 5. Agency: onboarding. The answer of the workflow is the recorded example, without an AI call.
+  if (wants('onboarding')) {
+    await login('agentur')
+    await page.route('**/functions/v1/extract-customer-data', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(EXAMPLE_ANSWER) })
+        : route.fallback(),
+    )
+    await open('/dashboard/onboarding')
+    await shot('onboarding-1-texte')
+    await page.getByRole('button', { name: 'Kundendaten auslesen' }).click()
+    await page.getByRole('heading', { name: 'Kundendaten zur Prüfung' }).waitFor()
+    // The bars sweep in for about 1.3 seconds.
+    await page.waitForTimeout(1600)
+    await shot('onboarding-2-offen')
+    // The table of all entries opens on the tab with the contradiction.
+    await page.getByRole('tab', { name: /^Gehalt/ }).click()
+    // The click scrolled the page; the picture of the whole page starts at the top.
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForTimeout(300)
+    await shot('onboarding-2-offen-ganz', { fullPage: true })
+    // A person clears both open points.
+    await page.getByRole('button', { name: '3.800 € gilt' }).click()
+    await page.getByLabel('Antwort des Kunden eintragen').fill('Früh- und Spätdienst')
+    await page.getByRole('button', { name: 'Übernehmen' }).click()
+    // Back to the top: that is where the status says "Bereit".
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForTimeout(400)
+    await shot('onboarding-3-bereit')
+    await shot('onboarding-3-bereit-ganz', { fullPage: true })
+    await page.unroute('**/functions/v1/extract-customer-data')
+  }
+
+  // 6. The rest.
   if (wants('misc')) {
     await page.goto(`${BASE}#/`)
     await page.evaluate(() => localStorage.clear())

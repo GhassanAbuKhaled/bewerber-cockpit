@@ -11,7 +11,7 @@ die Einrichtung meldet sich mit einem Klick per WhatsApp.
 - Live-Demo: <https://ghassanabukhaled.github.io/bewerber-cockpit/#/live>
 - Demo-Login Krankenhaus: `demo.klinik@example.com` / `Demo-Klinik-2026`
 - Demo-Login Pflegeheim: `demo.pflegeheim@example.com` / `Demo-Pflege-2026`
-- Demo-Login Agentur (nur Leads): `demo.agentur@example.com` / `Demo-Agentur-2026`
+- Demo-Login Agentur (Leads und Onboarding): `demo.agentur@example.com` / `Demo-Agentur-2026`
 
 ![Live-Demo: links die Kurzbewerbung im Handy, rechts das Cockpit der Klinik mit der neuen Bewerbung](docs/screenshots/live-demo.png)
 
@@ -30,8 +30,9 @@ die Einrichtung meldet sich mit einem Klick per WhatsApp.
 7. [Tests und Qualität](#tests-und-qualität)
 8. [WhatsApp: Stufe 1 und Stufe 2](#whatsapp-stufe-1-und-stufe-2)
 9. [Bonus: Mini-Leadflow](#bonus-mini-leadflow)
-10. [Nächste Schritte](#nächste-schritte)
-11. [Skript für das Demo-Video (2 Minuten)](#skript-für-das-demo-video-2-minuten)
+10. [Prototyp: Kundendaten auslesen](#prototyp-kundendaten-auslesen)
+11. [Nächste Schritte](#nächste-schritte)
+12. [Skript für das Demo-Video (2 Minuten)](#skript-für-das-demo-video-2-minuten)
 
 ## Das Problem
 
@@ -370,8 +371,8 @@ Ein Tageslimit von 200 Bewertungen über alle Nutzer begrenzt die KI-Kosten der
   `POST /webhook/…` durch, und der Webhook verlangt das Secret.
 - Die Demo-Logins sind absichtlich öffentlich. Sie zeigen nur erfundene Daten.
   Selbst registrieren kann sich niemand.
-- Die Agentur-Rolle sieht nur Leads und keine Bewerberdaten. Leads schreibt
-  ausschließlich der n8n-Workflow.
+- Die Agentur-Rolle sieht Leads und die Seite „Onboarding“, aber keine
+  Bewerberdaten. Leads schreibt ausschließlich der n8n-Workflow.
 
 ### Eingaben und Missbrauch
 
@@ -390,6 +391,7 @@ Ein Tageslimit von 200 Bewertungen über alle Nutzer begrenzt die KI-Kosten der
 | --- | --- |
 | Kurzbewerbung | 5 in 10 Minuten je Absender |
 | „Erneut bewerten“ | 10 in 10 Minuten je Benutzer |
+| „Kundendaten auslesen“ | 10 in 10 Minuten je Benutzer |
 | Alles zusammen | 200 am Tag (schützt vor KI-Kosten) |
 
 Der Absender wird über die IP-Adresse erkannt. Gespeichert wird nur ein
@@ -455,6 +457,8 @@ npm run test:integration   # gegen das lokale Supabase (vorher: supabase start, 
 | Edge Functions gegen die echte Datenbank | `tests/integration/functions.test.ts` |
 | n8n-Workflow: Datensparsamkeit, AGG, Prüfung der KI-Antwort | `tests/n8n/bewerbung-bewerten.test.ts` |
 | Leadflow: nur Firmendaten, keine Dubletten, kein E-Mail-Versand | `tests/n8n/leadflow.test.ts` |
+| Kundendaten auslesen: Zitatprüfung, Widerspruch, Lücke, zweiter Versuch | `tests/n8n/kundendaten-auslesen.test.ts` |
+| Seite „Onboarding“: offene Punkte, Entscheidungen, Belegstellen, Textvorlage | `src/lib/customer-data.test.ts` |
 
 GitHub Actions führt Lint, Typecheck und Unit-Tests bei jedem Push aus.
 Veröffentlicht werden die Seite und die Edge Functions nur, wenn alles grün
@@ -523,6 +527,45 @@ eigenen Kunden. Getauscht wird dann nur der erste Knoten des Workflows.
 - **Kein automatischer Versand (UWG):** Der Workflow endet mit dem Speichern.
   Werbung per E-Mail ohne Einwilligung wäre unzulässig. Ob und wie ein
   Arbeitgeber angesprochen wird, entscheidet ein Mensch.
+
+## Prototyp: Kundendaten auslesen
+
+Bevor eine Kampagne startet, füllt der Kunde einen Fragebogen aus, und es gibt
+ein Onboarding-Gespräch. Die Seite „Onboarding“ im Cockpit macht aus beiden
+Texten geprüfte Kundendaten für Landingpage und Anzeigen: Zielgruppe, Benefits,
+Gehalt, Standort und Tonalität. Sichtbar ist sie nur für die Agentur-Rolle.
+
+| Offene Punkte zuerst | Nach der Klärung durch einen Menschen |
+| --- | --- |
+| ![Seite Onboarding: zwei offene Punkte, der Widerspruch beim Gehalt mit beiden Werten nebeneinander, rechts die Originaltexte mit markierten Belegstellen](docs/screenshots/onboarding-offen.png) | ![Seite Onboarding: beide Punkte von Hand geklärt, Status „Bereit für Landingpage und Anzeigen“](docs/screenshots/onboarding-bereit.png) |
+
+1. **Auslesen:** Die KI trägt zu jedem Feld Angaben ein, jede mit Wert, Quelle
+   und wörtlichem Zitat. Sie entscheidet nichts.
+2. **Prüfen:** Code, nicht die KI, sucht jedes Zitat im Originaltext, erkennt
+   Widersprüche zwischen Fragebogen und Gespräch und fehlende Pflichtfelder.
+3. **Zeigen:** Die Seite beginnt mit den offenen Punkten. Ein Klick auf ein
+   Zitat zeigt die Stelle im Originaltext.
+4. **Klären:** Ein Mensch wählt bei einem Widerspruch den richtigen Wert oder
+   trägt die Antwort des Kunden ein. Die Rückfrage an den Kunden steht als
+   fertiger Text bereit.
+5. **Weitergeben:** „Daraus entsteht“ zeigt die Überschrift der Landingpage und
+   einen Anzeigentext aus einer festen Vorlage. Erst wenn nichts mehr offen
+   ist, gelten die Daten als bereit.
+
+Regeln:
+
+- **Die KI wählt nicht und rät nicht.** Bei einem Widerspruch bleiben beide
+  Werte stehen. Zu einer Lücke entsteht eine Frage an den Kunden.
+- **Vertrauliches bleibt intern.** Was im Gespräch „unter uns“ gesagt wurde,
+  steht in einem eigenen Block und erreicht die Textvorlage nie.
+- **Kein Wert ohne Beleg.** Ein Zitat, das nicht im Text steht, markiert das
+  Feld. Es geht nicht ungeprüft weiter.
+- **Gespeichert wird im Prototyp nichts.** Der Browser spricht nie direkt mit
+  n8n, dazwischen steht die Edge Function `extract-customer-data`.
+
+Export: [`n8n/kundendaten-auslesen.json`](n8n/kundendaten-auslesen.json).
+Import, Start und Grenzen stehen in [`n8n/README.md`](n8n/README.md),
+Abschnitt 10.
 
 ## Nächste Schritte
 
