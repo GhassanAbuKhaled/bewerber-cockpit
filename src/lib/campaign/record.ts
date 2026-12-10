@@ -83,3 +83,12 @@ export function createCampaign(
     verlauf: [{ am, von, was: 'Kundendaten bestätigt, Landingpage und Creatives erzeugt' }],
   }
 }
+
+/** A sent form on the landing page, or the test button in the Cockpit: both land here. */
+export function withTestApplication(kampagne: Kampagne, application: Testbewerbung, von: string): Kampagne {
+  return {
+    ...kampagne,
+    testbewerbungen: [...kampagne.testbewerbungen, application],
+    verlauf: [...kampagne.verlauf, { am: application.am, von, was: 'Testbewerbung eingegangen' }],
+  }
+}

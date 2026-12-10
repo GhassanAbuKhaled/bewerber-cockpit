@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 import { buildLanding } from '@/lib/campaign/content'
-import type { Kampagne, Testbewerbung } from '@/lib/campaign/record'
+import { withTestApplication, type Kampagne, type Testbewerbung } from '@/lib/campaign/record'
 import { updateCampaign, useCampaign } from '@/lib/campaign/store'
 import { DemoBanner, LandingPage } from './landing-page'
 import { SourcesProvider } from './sources'
@@ -71,11 +71,7 @@ export function LandingApp() {
 
   function apply(application: Testbewerbung) {
     if (!campaign || EXAMPLE) return
-    updateCampaign(campaign.id, (current) => ({
-      ...current,
-      testbewerbungen: [...current.testbewerbungen, application],
-      verlauf: [...current.verlauf, { am: application.am, von: 'Landingpage', was: 'Testbewerbung eingegangen' }],
-    }))
+    updateCampaign(campaign.id, (current) => withTestApplication(current, application, 'Landingpage'))
   }
 
   return (
