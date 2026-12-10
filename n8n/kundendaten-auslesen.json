@@ -309,7 +309,7 @@
     },
     {
       "parameters": {
-        "content": "## 3 · Prüfen im Code, nicht durch die KI\nErst das Format: Ist die Antwort vollständig und in der richtigen Form?\n\nDann der Inhalt: Steht jedes Zitat wirklich im Text? Sagen Fragebogen und Gespräch etwas Unterschiedliches, werden **beide Werte gezeigt** und das Feld markiert. Fehlt ein Pflichtfeld, entsteht eine **Rückfrage an den Kunden**.",
+        "content": "## 3 · Prüfen im Code, nicht durch die KI\nErst das Format: Ist die Antwort vollständig und in der richtigen Form?\n\nDann der Inhalt: Steht jedes Zitat wirklich im Text? Sagen Fragebogen und Gespräch etwas Unterschiedliches, werden **beide Werte gezeigt** und das Feld markiert. Fehlt ein Pflichtfeld, schreibt der Code eine **Rückfrage an den Kunden** vor. Das Cockpit zeigt sie zum Kopieren. Verschickt wird nichts.",
         "height": 390,
         "width": 680,
         "color": 4

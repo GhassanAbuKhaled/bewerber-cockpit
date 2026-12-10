@@ -20,6 +20,7 @@ export function OptionList({
   value,
   onChange,
   disabled,
+  legendHidden,
 }: {
   legend: string
   note?: ReactNode
@@ -27,12 +28,18 @@ export function OptionList({
   value: string
   onChange: (value: string) => void
   disabled?: boolean
+  /** The open tab already names the list: the legend is for screen readers only. */
+  legendHidden?: boolean
 }) {
   const name = useId()
   return (
     <fieldset disabled={disabled} className="min-w-0">
-      <legend className="text-lg font-bold">{legend}</legend>
-      {note && <p className="mt-1 max-w-prose text-sm leading-relaxed text-muted-foreground">{note}</p>}
+      <legend className={legendHidden ? 'sr-only' : 'text-lg font-bold'}>{legend}</legend>
+      {note && (
+        <p className={cn('max-w-prose text-sm leading-relaxed text-muted-foreground', !legendHidden && 'mt-1')}>
+          {note}
+        </p>
+      )}
       <div className="mt-3 grid gap-2">
         {options.map((option) => (
           <label

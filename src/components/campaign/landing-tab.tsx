@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import { ExternalLinkIcon, MonitorIcon, SmartphoneIcon } from 'lucide-react'
+import { Tabs } from 'radix-ui'
 import { useEffect, useRef, useState } from 'react'
 import { PhoneFrame } from '@/components/phone-frame'
 import { alltagOptions, anredeOf, heroOptions } from '@/lib/campaign/content'
@@ -7,8 +8,12 @@ import { landingUrl } from '@/lib/campaign/links'
 import type { Kampagne } from '@/lib/campaign/record'
 import { updateCampaign } from '@/lib/campaign/store'
 import { OptionList } from './option-list'
+import { TAB_LIST, TAB_TRIGGER } from './tab-style'
 
 const NONE = 'kein'
+
+/** The parts of the page with a text to pick; the landing page scrolls to the same names. */
+type Part = 'heroZeile' | 'alltag' | 'zitat'
 
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null)
@@ -24,20 +29,29 @@ function useWidth<T extends HTMLElement>() {
 }
 
 /**
- * The real landing page in a frame, scaled down. "Quellen anzeigen" goes to
- * the page as a message, so it switches without a reload.
+ * The real landing page in a frame, scaled down. "Quellen anzeigen" and the
+ * open tab go to the page as messages, so they work without a reload.
  */
-function Preview({ id, sources }: { id: string; sources: boolean }) {
+function Preview({ id, sources, part }: { id: string; sources: boolean; part: Part }) {
   const [device, setDevice] = useState<'handy' | 'desktop'>('handy')
   const frame = useRef<HTMLIFrameElement>(null)
   const [boxRef, boxWidth] = useWidth<HTMLDivElement>()
 
-  function send() {
-    frame.current?.contentWindow?.postMessage({ type: 'quellen', an: sources }, window.location.origin)
+  function post(message: object) {
+    frame.current?.contentWindow?.postMessage(message, window.location.origin)
   }
+  useEffect(() => post({ type: 'quellen', an: sources }), [sources])
+  useEffect(() => post({ type: 'zeigen', teil: part }), [part])
   useEffect(() => {
-    frame.current?.contentWindow?.postMessage({ type: 'quellen', an: sources }, window.location.origin)
-  }, [sources])
+    // The page says when it is on screen (first load, or Handy and Desktop switched): it gets both again.
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== frame.current?.contentWindow || (event.data as { type?: string })?.type !== 'bereit') return
+      post({ type: 'quellen', an: sources })
+      post({ type: 'zeigen', teil: part })
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [sources, part])
 
   const phone = { width: 390, scale: 308 / 390, height: 540 }
   const desktopScale = boxWidth / 1440
@@ -88,7 +102,6 @@ function Preview({ id, sources }: { id: string; sources: boolean }) {
                 key="handy"
                 title="Landingpage auf dem Handy"
                 src={landingUrl(id)}
-                onLoad={send}
                 style={{
                   width: phone.width,
                   height: phone.height / phone.scale,
@@ -113,7 +126,6 @@ function Preview({ id, sources }: { id: string; sources: boolean }) {
                   key="desktop"
                   title="Landingpage auf dem Desktop"
                   src={landingUrl(id)}
-                  onLoad={send}
                   style={{
                     width: 1440,
                     height: desktopHeight / desktopScale,
@@ -133,6 +145,7 @@ function Preview({ id, sources }: { id: string; sources: boolean }) {
 
 export function LandingTab({ kampagne, locked, fresh }: { kampagne: Kampagne; locked: boolean; fresh: boolean }) {
   const [sources, setSources] = useState(false)
+  const [open, setOpen] = useState<Part>('heroZeile')
   const { anrede, ausDaten } = anredeOf(kampagne.fakten)
   const { auswahl } = kampagne
   const hero = heroOptions(kampagne.fakten)
@@ -142,60 +155,96 @@ export function LandingTab({ kampagne, locked, fresh }: { kampagne: Kampagne; lo
     updateCampaign(kampagne.id, (current) => ({ ...current, auswahl: { ...current.auswahl, ...change } }))
   }
 
+  // A part without facts for any text has no tab.
+  const parts: { part: Part; tab: string; list: React.ReactNode }[] = []
+  if (hero.length > 0)
+    parts.push({
+      part: 'heroZeile',
+      tab: 'Titelzeile',
+      list: (
+        <OptionList
+          legend="Zeile unter dem Titel"
+          legendHidden
+          note="Der stärkste Vorteil, ganz oben auf der Seite."
+          disabled={locked}
+          value={auswahl.heroZeile ?? NONE}
+          onChange={(value) => choose({ heroZeile: value })}
+          options={hero.map((option) => ({ value: option.id, label: option.text.text }))}
+        />
+      ),
+    })
+  if (alltag.length > 0)
+    parts.push({
+      part: 'alltag',
+      tab: 'Alltag',
+      list: (
+        <OptionList
+          legend="„Dein Alltag bei uns“"
+          legendHidden
+          note="Der Absatz „Dein Alltag bei uns“ in der Mitte der Seite."
+          disabled={locked}
+          value={auswahl.alltag ?? NONE}
+          onChange={(value) => choose({ alltag: value })}
+          options={alltag.map((option) => ({ value: option.id, label: option.text.text }))}
+        />
+      ),
+    })
+  parts.push({
+    part: 'zitat',
+    tab: 'Zitat',
+    list: (
+      <OptionList
+        legend="Zitat aus dem Gespräch"
+        legendHidden
+        note="Nur wörtliche Sätze des Kunden, an einen bestätigten Fakt gebunden. Vor der Freigabe stimmt der Kunde zu."
+        disabled={locked}
+        value={auswahl.zitat === null ? NONE : String(auswahl.zitat)}
+        onChange={(value) =>
+          // Another quote needs the customer's consent again.
+          updateCampaign(kampagne.id, (current) => ({
+            ...current,
+            auswahl: { ...current.auswahl, zitat: value === NONE ? null : Number(value) },
+            pruefung: { ...current.pruefung, zitatFreigegeben: false },
+          }))
+        }
+        options={[
+          ...kampagne.zitate.map((zitat, index) => ({
+            value: String(index),
+            label: <q className="italic">{zitat.text}</q>,
+            meta: zitat.sprecher,
+          })),
+          { value: NONE, label: 'Kein Zitat auf der Seite' },
+        ]}
+      />
+    ),
+  })
+  const shown = parts.some((entry) => entry.part === open) ? open : parts[0].part
+
   const enter = fresh ? 'animate-in fade-in slide-in-from-bottom-6 duration-500 fill-mode-backwards' : ''
 
   return (
     <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,42rem)_minmax(0,26rem)] lg:justify-between xl:grid-cols-[minmax(0,42rem)_minmax(0,34rem)]">
-      <div className={cn('space-y-8', enter, 'delay-300 motion-reduce:animate-none')}>
+      <div className={cn(enter, 'delay-300 motion-reduce:animate-none')}>
         <p className="max-w-prose leading-relaxed text-muted-foreground">
           Feste Vorlage, Fakten nur aus den bestätigten Daten. Die Textvarianten im Ton des Kunden (
           {ausDaten ? `Anrede „${anrede}“ laut Daten` : 'keine Anrede in den Daten, daher „Sie“'}) hat die KI vorab
           geschrieben. Sie wählen hier aus; die Vorschau ändert sich sofort.
         </p>
 
-        {hero.length > 0 && (
-          <OptionList
-            legend="Zeile unter dem Titel"
-            note="Der stärkste Vorteil, ganz oben auf der Seite."
-            disabled={locked}
-            value={auswahl.heroZeile ?? NONE}
-            onChange={(value) => choose({ heroZeile: value })}
-            options={hero.map((option) => ({ value: option.id, label: option.text.text }))}
-          />
-        )}
-
-        {alltag.length > 0 && (
-          <OptionList
-            legend="„Dein Alltag bei uns“"
-            disabled={locked}
-            value={auswahl.alltag ?? NONE}
-            onChange={(value) => choose({ alltag: value })}
-            options={alltag.map((option) => ({ value: option.id, label: option.text.text }))}
-          />
-        )}
-
-        <OptionList
-          legend="Zitat aus dem Gespräch"
-          note="Nur wörtliche Sätze des Kunden, an einen bestätigten Fakt gebunden. Vor der Freigabe stimmt der Kunde zu."
-          disabled={locked}
-          value={auswahl.zitat === null ? NONE : String(auswahl.zitat)}
-          onChange={(value) =>
-            // Another quote needs the customer's consent again.
-            updateCampaign(kampagne.id, (current) => ({
-              ...current,
-              auswahl: { ...current.auswahl, zitat: value === NONE ? null : Number(value) },
-              pruefung: { ...current.pruefung, zitatFreigegeben: false },
-            }))
-          }
-          options={[
-            ...kampagne.zitate.map((zitat, index) => ({
-              value: String(index),
-              label: <q className="italic">{zitat.text}</q>,
-              meta: zitat.sprecher,
-            })),
-            { value: NONE, label: 'Kein Zitat auf der Seite' },
-          ]}
-        />
+        <Tabs.Root value={shown} onValueChange={(value) => setOpen(value as Part)} className="mt-7">
+          <Tabs.List aria-label="Teil der Landingpage" className={TAB_LIST}>
+            {parts.map(({ part, tab }) => (
+              <Tabs.Trigger key={part} value={part} className={TAB_TRIGGER}>
+                {tab}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+          {parts.map(({ part, list }) => (
+            <Tabs.Content key={part} value={part} className="mt-6 focus-visible:outline-none">
+              {list}
+            </Tabs.Content>
+          ))}
+        </Tabs.Root>
       </div>
 
       <div className={cn('lg:sticky lg:top-6 lg:self-start', enter, 'motion-reduce:animate-none')}>
@@ -219,7 +268,7 @@ export function LandingTab({ kampagne, locked, fresh }: { kampagne: Kampagne; lo
           </button>
           Quellen anzeigen
         </label>
-        <Preview id={kampagne.id} sources={sources} />
+        <Preview id={kampagne.id} sources={sources} part={shown} />
       </div>
     </div>
   )

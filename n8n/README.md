@@ -327,7 +327,7 @@ Was der Workflow macht:
 - Geprüft wird im Code, nicht durch die KI: das Format der Antwort, jedes Zitat
   (steht es wirklich im Text?), Widersprüche zwischen den Quellen und fehlende
   Pflichtfelder. Bei einem Widerspruch bleiben beide Werte stehen. Fehlt ein
-  Pflichtfeld, entsteht eine Rückfrage an den Kunden.
+  Pflichtfeld, schreibt der Code eine Rückfrage an den Kunden vor.
 - Ist die Antwort ungültig, gibt es einen zweiten Versuch. Danach antwortet der
   Workflow mit 422 und „Manuell prüfen“ samt Grund, und der Lauf endet rot. Die
   Seite zeigt die Meldung. Zum Ausprobieren: `node n8n/mock-ki.mjs ungueltig`

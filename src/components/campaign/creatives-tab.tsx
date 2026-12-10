@@ -10,6 +10,7 @@ import { updateCampaign } from '@/lib/campaign/store'
 import { AdPreview } from './ad-preview'
 import { ScaledCreative } from './creative'
 import { OptionList } from './option-list'
+import { TAB_LIST, TAB_TRIGGER } from './tab-style'
 
 const GAP = 16
 
@@ -89,17 +90,14 @@ export function CreativesTab({ kampagne, locked, fresh }: { kampagne: Kampagne; 
           onValueChange={(value) => setShown((now) => ({ ...now, angle: value as Angle }))}
           className="mt-7"
         >
-          <Tabs.List aria-label="Blickwinkel" className="flex gap-5 border-b border-linen-300 sm:gap-7">
+          <Tabs.List aria-label="Blickwinkel" className={TAB_LIST}>
             {angles.map(({ angle }) => {
               const count = FORMATS.filter((format) => picked.has(creativeId(angle, format.id))).length
               return (
                 <Tabs.Trigger
                   key={angle}
                   value={angle}
-                  className={cn(
-                    'focus-ring -mb-px flex cursor-pointer items-baseline gap-2 border-b-2 border-transparent pb-2.5 font-display text-[1.1875rem] text-ink-muted sm:text-[1.375rem] transition-colors duration-150 hover:text-foreground',
-                    'data-[state=active]:border-petrol-950 data-[state=active]:text-foreground',
-                  )}
+                  className={TAB_TRIGGER}
                 >
                   {ANGLE_LABELS[angle]}
                   <span className="font-sans text-xs text-muted-foreground sm:text-sm" aria-hidden="true">

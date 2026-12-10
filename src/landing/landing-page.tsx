@@ -267,7 +267,10 @@ function Benefits({ content }: { content: LandingContent }) {
 function Alltag({ content }: { content: LandingContent }) {
   if (!content.alltag) return null
   return (
-    <Reveal className="mx-auto grid max-w-6xl gap-6 px-5 pb-20 sm:px-8 sm:pb-28 lg:grid-cols-[18rem_1fr] lg:gap-16 lg:px-10">
+    <Reveal
+      id="alltag"
+      className="mx-auto grid max-w-6xl gap-6 px-5 pb-20 sm:px-8 sm:pb-28 lg:grid-cols-[18rem_1fr] lg:gap-16 lg:px-10"
+    >
       <Heading>{PAGE_WORDS[content.anrede].alltag}</Heading>
       <p className="max-w-[34ch] font-display text-[1.5rem] leading-[1.42] font-[450] text-moor sm:text-[2rem]">
         <Q t={content.alltag} />
@@ -342,7 +345,7 @@ function Quote({ content }: { content: LandingContent }) {
   const { zitat } = content
   if (!zitat) return null
   return (
-    <div className="relative overflow-hidden bg-moor text-morgen">
+    <div id="zitat" className="relative overflow-hidden bg-moor text-morgen">
       <Reveal className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
         <figure className="relative max-w-3xl">
           {/* German quotation marks; the opening one hangs in the margin so the words line up. */}
