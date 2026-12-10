@@ -216,8 +216,8 @@ export function SceneLayer({ index, align = 'xMidYMax' }: { index: number; align
   )
 }
 
-/** The whole picture as one still image, e.g. on a creative. */
-export function MeadowScene({ align, style }: { align?: string; style?: CSSProperties }) {
+/** The whole picture as one still image, e.g. on a creative. "fadeTop" lets its sky melt into a colour. */
+export function MeadowScene({ align, style, fadeTop }: { align?: string; style?: CSSProperties; fadeTop?: string }) {
   return (
     <div style={{ position: 'relative', overflow: 'hidden', ...style }}>
       {SCENE_LAYERS.map((_, index) => (
@@ -225,6 +225,16 @@ export function MeadowScene({ align, style }: { align?: string; style?: CSSPrope
           <SceneLayer index={index} align={align} />
         </div>
       ))}
+      {fadeTop && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: '0 0 auto',
+            height: '45%',
+            background: `linear-gradient(to bottom, ${fadeTop}, transparent)`,
+          }}
+        />
+      )}
     </div>
   )
 }

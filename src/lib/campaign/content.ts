@@ -143,18 +143,19 @@ export interface CreativeContent {
 export function creativeContent(facts: Fakten, anrede: Anrede, angle: Angle): CreativeContent | null {
   const slots = slotsOf(facts)
   const pattern = CREATIVE_PATTERNS[angle]
-  const gross = fill(pick(pattern.gross, anrede), slots, pattern.gross.id)
+  // Texts on the image keep the case of their pattern ("ab 3.800 €", "bis 4.200 € …").
+  const gross = fill(pick(pattern.gross, anrede), slots, pattern.gross.id, false)
   if (!gross || !slots.titel || !slots.einrichtung) return null
   const zusatz =
-    pattern.zusatz.map((candidate) => fill(pick(candidate, anrede), slots, candidate.id)).find((text) => text) ?? null
-  // The big salary keeps its lower case "ab".
-  const big = angle === 'gehalt' ? { ...gross, text: gross.text.replace(/^Ab /, 'ab ') } : gross
+    pattern.zusatz
+      .map((candidate) => fill(pick(candidate, anrede), slots, candidate.id, false))
+      .find((text) => text) ?? null
   return {
     angle,
     titel: slots.titel,
     ort: slots.ort ?? null,
     einrichtung: slots.einrichtung,
-    gross: big,
+    gross,
     zusatz,
     cta: CTA_AD,
   }

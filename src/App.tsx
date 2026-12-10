@@ -21,6 +21,9 @@ const OnboardingPage = lazy(() =>
 )
 const LoginPage = lazy(() => import('@/pages/login-page').then((module) => ({ default: module.LoginPage })))
 const PrivacyPage = lazy(() => import('@/pages/privacy-page').then((module) => ({ default: module.PrivacyPage })))
+const CreativeRenderPage = lazy(() =>
+  import('@/pages/creative-render-page').then((module) => ({ default: module.CreativeRenderPage })),
+)
 
 /**
  * HashRouter: GitHub Pages serves static files only, so the route lives after
@@ -41,6 +44,9 @@ export default function App() {
             <Route path="bewerben/:jobId" element={<ApplyPage />} />
             <Route path="datenschutz" element={<PrivacyPage />} />
           </Route>
+
+          {/* One ad creative at its real size, for the PNG export. No page chrome. */}
+          <Route path="creative/:angle/:format" element={<CreativeRenderPage />} />
 
           {/* Live demo: the short application and the cockpit side by side. */}
           <Route path="live" element={<LivePage />} />

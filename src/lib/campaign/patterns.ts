@@ -157,7 +157,7 @@ function fillPart(part: string, slots: Slots): SlotValue | null {
  * has no value: the variant is then not offered at all. Each part is filled
  * on its own, so a value is never read as a pattern.
  */
-export function fill(pattern: string, slots: Slots, muster?: string): Text | null {
+export function fill(pattern: string, slots: Slots, muster?: string, capitalize = true): Text | null {
   const keys = new Set<string>()
   let text = ''
   for (const segment of pattern.split(/(\[[^\]]*\])/)) {
@@ -171,7 +171,7 @@ export function fill(pattern: string, slots: Slots, muster?: string): Text | nul
     text += part.text
   }
   const tidy = text.replace(/\s{2,}/g, ' ').trim()
-  return { text: tidy.charAt(0).toUpperCase() + tidy.slice(1), keys: [...keys], muster }
+  return { text: capitalize ? tidy.charAt(0).toUpperCase() + tidy.slice(1) : tidy, keys: [...keys], muster }
 }
 
 /** One wording, for "du" and for "Sie". */
