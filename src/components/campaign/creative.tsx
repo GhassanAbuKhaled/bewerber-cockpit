@@ -309,6 +309,8 @@ export function Creative({ content, format }: { content: CreativeContent; format
         background: BACKGROUND[content.angle],
         color: BRAND.moor,
         fontFamily: BRAND.sans,
+        // Set here, so a button around a thumbnail does not centre the texts.
+        textAlign: 'left',
         WebkitFontSmoothing: 'antialiased',
       }}
     >

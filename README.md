@@ -582,9 +582,9 @@ Nach Schritt 3 folgen Schritt 4 (Landingpage und Anzeigen) und Schritt 5
 erzeugen“ einen Kampagnen-Datensatz an und öffnet die Seite „Kampagne“. Sie ist
 nur für die Agentur-Rolle sichtbar.
 
-| Texte wählen, Vorschau im Handy | Alle neun Creatives, Anzeigentext je Blickwinkel | Nach der Freigabe |
+| Texte wählen, Vorschau im Handy | Creatives und Anzeigentexte je Blickwinkel | Nach der Freigabe |
 | --- | --- | --- |
-| ![Seite Kampagne: links die Textvarianten für die Zeile unter dem Titel, rechts die echte Landingpage in einem Handy-Rahmen](docs/screenshots/kampagne-landingpage.png) | ![Seite Kampagne, Creatives: neun Anzeigenbilder in drei Zeilen (Gehalt, Team, Flexibilität) und drei Formaten, rechts eine Anzeige im Handy](docs/screenshots/kampagne-creatives.png) | ![Seite Kampagne, Freigabe: Prüfliste, Status „Kampagne pausiert angelegt (Demo)“ und das JSON für die Meta Marketing API](docs/screenshots/kampagne-freigegeben.png) |
+| ![Seite Kampagne: links die Textvarianten für die Zeile unter dem Titel, rechts die echte Landingpage in einem Handy-Rahmen](docs/screenshots/kampagne-landingpage.png) | ![Seite Kampagne, Creatives: Reiter Gehalt, Team und Flexibilität, darunter die drei Formate des Blickwinkels Gehalt, rechts die Anzeige im Handy](docs/screenshots/kampagne-creatives.png) | ![Seite Kampagne, Freigabe: Prüfliste, Status „Kampagne pausiert angelegt (Demo)“ und das JSON für die Meta Marketing API](docs/screenshots/kampagne-freigegeben.png) |
 
 | Landingpage am Handy | „Quellen anzeigen“ | Creative „Gehalt“ 4:5 | Creative „Team“ 4:5 |
 | --- | --- | --- | --- |
@@ -597,11 +597,11 @@ nur für die Agentur-Rolle sichtbar.
    Lebenslauf, drei Fragen und Antworten, Fußzeile mit Platzhaltern für
    Impressum und Datenschutz.
 2. **Creatives:** drei Blickwinkel (Gehalt, Team, Flexibilität) in 1080 × 1080,
-   1080 × 1350 und 1080 × 1920. Die Vorlagen sind HTML in echten Pixeln;
-   `npm run creatives` exportiert sie mit Playwright als PNG nach
-   `docs/creatives/` (der Dev-Server muss laufen). Zu jedem Blickwinkel gibt es
-   drei Anzeigentexte (Primärtext, Überschrift, „Jetzt bewerben“) und eine
-   neutrale Vorschau im Feed und als Story.
+   1080 × 1350 und 1080 × 1920. Im Cockpit hat jeder Blickwinkel einen Reiter
+   mit seinen drei Formaten und drei Anzeigentexten (Primärtext, Überschrift,
+   „Jetzt bewerben“), daneben eine neutrale Vorschau im Feed und als Story. Die
+   Vorlagen sind HTML in echten Pixeln; `npm run creatives` exportiert sie mit
+   Playwright als PNG nach `docs/creatives/` (der Dev-Server muss laufen).
 3. **Freigabe:** Code prüft Pflichtfelder, „(m/w/d)“, eine AGG-Wortliste,
    interne Notizen in Texten, den Link zur Landingpage und ob eine
    Testbewerbung angekommen ist. Ein Mensch bestätigt, dass der Kunde dem Zitat
