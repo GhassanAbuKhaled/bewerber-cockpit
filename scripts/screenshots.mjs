@@ -301,13 +301,13 @@ for (const size of SIZES.filter((candidate) => !process.env.SHOT_SIZE || candida
     await page.waitForTimeout(900)
     await shot('landing-1-start')
     // Scroll once through the page, so every section has come in.
-    await page.evaluate(async () => {
-      for (let y = 0; y < document.body.scrollHeight; y += 400) {
-        window.scrollTo(0, y)
-        await new Promise((resolve) => setTimeout(resolve, 60))
-      }
-      window.scrollTo(0, 0)
-    })
+    const height = await page.evaluate(() => document.body.scrollHeight)
+    for (let y = 0; y < height; y += 400) {
+      await page.evaluate((top) => window.scrollTo(0, top), y)
+      // Time for the browser to notice the section and start its entrance.
+      await page.waitForTimeout(150)
+    }
+    await page.evaluate(() => window.scrollTo(0, 0))
     await page.waitForTimeout(600)
     await shot('landing-1-ganz', { fullPage: true })
     await page.goto(`${BASE}landingpage.html?beispiel&quellen=1`)

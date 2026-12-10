@@ -55,7 +55,7 @@ export function SourcesProvider({ on, fakten, children }: { on: boolean; fakten:
     <SourcesContext.Provider value={{ on, show: setShown }}>
       {children}
       {on && !shown && (
-        <p className="pointer-events-none fixed top-10 right-3 z-40 rounded-full bg-moor px-3.5 py-1.5 text-sm font-semibold text-morgen shadow-lg">
+        <p className="pointer-events-none fixed inset-x-3 bottom-24 z-40 mx-auto w-fit rounded-full bg-moor px-3.5 py-1.5 text-center text-sm font-semibold text-morgen shadow-lg md:bottom-5">
           Quellen an: markiert ist, was aus den Kundendaten kommt
         </p>
       )}

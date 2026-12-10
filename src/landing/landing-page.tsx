@@ -231,7 +231,7 @@ function Benefits({ content }: { content: LandingContent }) {
   return (
     <Reveal className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
       <Heading>{PAGE_WORDS[content.anrede].benefits}</Heading>
-      <ul className="mt-9 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+      <ul className="mt-9 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3">
         {content.benefits.map((benefit, index) => {
           const Icon = ICONS[benefit.icon]
           const featured = index === 0
@@ -240,19 +240,19 @@ function Benefits({ content }: { content: LandingContent }) {
               key={benefit.text.text}
               whileHover={{ y: -3 }}
               transition={{ duration: 0.2, ease: EASE }}
-              className={`flex min-h-36 flex-col justify-between gap-6 rounded-[1.5rem] p-5 sm:min-h-44 sm:p-6 ${
+              className={`flex gap-4 rounded-[1.5rem] p-5 sm:min-h-44 sm:flex-col sm:justify-between sm:gap-6 sm:p-6 ${
                 featured
-                  ? 'col-span-2 bg-moor text-morgen md:row-span-1'
-                  : 'bg-papier ring-1 ring-moor/10 transition-shadow hover:shadow-[0_18px_40px_-24px_rgb(22_54_44/0.5)]'
+                  ? 'min-h-36 flex-col justify-between gap-6 bg-moor text-morgen sm:col-span-2'
+                  : 'items-center bg-papier ring-1 ring-moor/10 transition-shadow hover:shadow-[0_18px_40px_-24px_rgb(22_54_44/0.5)] sm:items-start'
               }`}
             >
               <span
-                className={`flex size-12 items-center justify-center rounded-full ${featured ? 'bg-wiese text-halm' : 'bg-halm text-moor'}`}
+                className={`flex size-12 shrink-0 items-center justify-center rounded-full ${featured ? 'bg-wiese text-halm' : 'bg-halm text-moor'}`}
               >
                 <Icon className="size-6" strokeWidth={1.75} aria-hidden="true" />
               </span>
               <p
-                className={`font-display leading-[1.15] font-semibold hyphens-auto ${featured ? 'text-[1.75rem] sm:text-[2.25rem]' : 'text-[1.25rem] sm:text-[1.5rem]'}`}
+                className={`font-display leading-[1.15] font-semibold sm:hyphens-auto ${featured ? 'text-[1.75rem] sm:text-[2.25rem]' : 'text-[1.25rem] sm:text-[1.5rem]'}`}
               >
                 <Q t={benefit.text} />
               </p>
