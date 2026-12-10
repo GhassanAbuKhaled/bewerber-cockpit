@@ -267,6 +267,8 @@ for (const size of SIZES.filter((candidate) => !process.env.SHOT_SIZE || candida
 
     await page.getByRole('button', { name: 'Landingpage & Creatives erzeugen' }).click()
     await page.getByRole('heading', { name: 'Landingpage & Creatives' }).waitFor()
+    // The notice "erzeugt" is shown live; in the pictures it would cover the navigation.
+    await page.addStyleTag({ content: '[data-sonner-toaster] { display: none !important; }' })
     // The landing page loads in its frame; the choices rise in.
     await page.waitForTimeout(1800)
     await shot('kampagne-1-landingpage')

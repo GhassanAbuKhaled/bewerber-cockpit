@@ -31,8 +31,9 @@ die Einrichtung meldet sich mit einem Klick per WhatsApp.
 8. [WhatsApp: Stufe 1 und Stufe 2](#whatsapp-stufe-1-und-stufe-2)
 9. [Bonus: Mini-Leadflow](#bonus-mini-leadflow)
 10. [Prototyp: Kundendaten auslesen](#prototyp-kundendaten-auslesen)
-11. [Nächste Schritte](#nächste-schritte)
-12. [Skript für das Demo-Video (2 Minuten)](#skript-für-das-demo-video-2-minuten)
+11. [Prototyp: Landingpage, Creatives und Freigabe](#prototyp-landingpage-creatives-und-freigabe)
+12. [Nächste Schritte](#nächste-schritte)
+13. [Skript für das Demo-Video (2 Minuten)](#skript-für-das-demo-video-2-minuten)
 
 ## Das Problem
 
@@ -178,8 +179,10 @@ supabase/migrations/      Datenmodell, RLS, automatische Löschung
 supabase/functions/       Edge Functions und gemeinsamer Code (zod-Schema, Telefonnummern)
 supabase/seed.sql         Erfundene Demo-Daten und Demo-Logins
 n8n/                      Docker Compose, Workflow-Export, Anleitung
-scripts/                  Tunnel (npm run tunnel:start) und Screenshots (node scripts/screenshots.mjs)
+landingpage.html          Landingpage einer Kampagne als eigene kleine Seite (Code in src/landing/)
+scripts/                  Tunnel (npm run tunnel:start), Screenshots (node scripts/screenshots.mjs), Creatives (npm run creatives)
 docs/screenshots/         Screenshots für diese README
+docs/creatives/           Die neun Anzeigenbilder des Beispiels als PNG
 tests/                    Integrationstests (RLS, Edge Functions) und Workflow-Tests
 .github/workflows/        Prüfen und Veröffentlichen
 ```
@@ -459,6 +462,8 @@ npm run test:integration   # gegen das lokale Supabase (vorher: supabase start, 
 | Leadflow: nur Firmendaten, keine Dubletten, kein E-Mail-Versand | `tests/n8n/leadflow.test.ts` |
 | Kundendaten auslesen: Zitatprüfung, Widerspruch, Lücke, zweiter Versuch | `tests/n8n/kundendaten-auslesen.test.ts` |
 | Seite „Onboarding“: offene Punkte, Entscheidungen, Belegstellen, Textvorlage | `src/lib/customer-data.test.ts` |
+| Kampagne: nur bestätigte Fakten, wörtliche Zitate, Satzmuster ohne eigene Fakten, AGG, Meta-JSON | `src/lib/campaign/campaign.test.ts` |
+| Freigabe: Prüfliste, Testbewerbung, wer und wann | `src/lib/campaign/approval.test.ts` |
 
 GitHub Actions führt Lint, Typecheck und Unit-Tests bei jedem Push aus.
 Veröffentlicht werden die Seite und die Edge Functions nur, wenn alles grün
@@ -550,7 +555,8 @@ Gehalt, Standort und Tonalität. Sichtbar ist sie nur für die Agentur-Rolle.
    fertiger Text bereit.
 5. **Weitergeben:** „Daraus entsteht“ zeigt die Überschrift der Landingpage und
    einen Anzeigentext aus einer festen Vorlage. Erst wenn nichts mehr offen
-   ist, gelten die Daten als bereit.
+   ist, gelten die Daten als bereit, und „Landingpage & Creatives erzeugen“
+   wird aktiv (siehe nächster Abschnitt).
 
 Regeln:
 
@@ -560,12 +566,97 @@ Regeln:
   steht in einem eigenen Block und erreicht die Textvorlage nie.
 - **Kein Wert ohne Beleg.** Ein Zitat, das nicht im Text steht, markiert das
   Feld. Es geht nicht ungeprüft weiter.
-- **Gespeichert wird im Prototyp nichts.** Der Browser spricht nie direkt mit
-  n8n, dazwischen steht die Edge Function `extract-customer-data`.
+- **Gespeichert wird erst mit der Bestätigung.** Dann landen Daten und
+  Entscheidungen im Kampagnen-Datensatz (nächster Abschnitt). Der Browser
+  spricht nie direkt mit n8n, dazwischen steht die Edge Function
+  `extract-customer-data`.
 
 Export: [`n8n/kundendaten-auslesen.json`](n8n/kundendaten-auslesen.json).
 Import, Start und Grenzen stehen in [`n8n/README.md`](n8n/README.md),
 Abschnitt 10.
+
+## Prototyp: Landingpage, Creatives und Freigabe
+
+Nach Schritt 3 folgen Schritt 4 (Landingpage und Anzeigen) und Schritt 5
+(Freigabe). Sind alle Punkte geklärt, legt „Landingpage & Creatives
+erzeugen“ einen Kampagnen-Datensatz an und öffnet die Seite „Kampagne“. Sie ist
+nur für die Agentur-Rolle sichtbar.
+
+| Texte wählen, Vorschau im Handy | Nach der Freigabe |
+| --- | --- |
+| ![Seite Kampagne: links die Textvarianten für die Zeile unter dem Titel, rechts die echte Landingpage in einem Handy-Rahmen](docs/screenshots/kampagne-landingpage.png) | ![Seite Kampagne, Freigabe: Prüfliste, Status „Kampagne pausiert angelegt (Demo)“ und das JSON für die Meta Marketing API](docs/screenshots/kampagne-freigegeben.png) |
+
+| Landingpage am Handy | „Quellen anzeigen“ | Creative „Gehalt“ 4:5 | Creative „Team“ 4:5 |
+| --- | --- | --- | --- |
+| ![Landingpage am Handy: Pflegefachkraft (m/w/d) in Bad Oldesloe, ab 3.800 € brutto, Button „In 60 Sekunden bewerben“, darunter eine gezeichnete Wiese mit Kranichen](docs/screenshots/landingpage-handy.png) | ![Dieselbe Seite mit eingeschalteten Quellen: alle Texte aus den Kundendaten sind markiert](docs/screenshots/landingpage-quellen.png) | ![Anzeige im Format 4:5 mit „ab 3.800 €“ als großer Zahl](docs/creatives/haus-kranichwiese-gehalt-1080x1350.png) | ![Anzeige im Format 4:5 mit „Verstärke unser Team in Bad Oldesloe“ auf dunklem Feld](docs/creatives/haus-kranichwiese-team-1080x1350.png) |
+
+1. **Landingpage:** eine eigene kleine Seite, `landingpage.html?kampagne=<id>`,
+   ohne Login und ohne Supabase-Code. Jeder Abschnitt erscheint nur, wenn seine
+   Daten bestätigt sind: Titel mit Ort und stärkstem Vorteil, Benefits,
+   „Dein Alltag bei uns“, Gehalt und Rahmen, ein Zitat, das Kurzformular ohne
+   Lebenslauf, drei Fragen und Antworten, Fußzeile mit Platzhaltern für
+   Impressum und Datenschutz.
+2. **Creatives:** drei Blickwinkel (Gehalt, Team, Flexibilität) in 1080 × 1080,
+   1080 × 1350 und 1080 × 1920. Die Vorlagen sind HTML in echten Pixeln;
+   `npm run creatives` exportiert sie mit Playwright als PNG nach
+   `docs/creatives/` (der Dev-Server muss laufen). Zu jedem Blickwinkel gibt es
+   drei Anzeigentexte (Primärtext, Überschrift, „Jetzt bewerben“) und eine
+   neutrale Vorschau im Feed und als Story.
+3. **Freigabe:** Code prüft Pflichtfelder, „(m/w/d)“, eine AGG-Wortliste,
+   interne Notizen in Texten, den Link zur Landingpage und ob eine
+   Testbewerbung angekommen ist. Ein Mensch bestätigt, dass der Kunde dem Zitat
+   zugestimmt hat, wählt Texte und Creatives und klickt „Freigeben“. Danach
+   steht im Datensatz „Kampagne pausiert angelegt (Demo)“, mit wer und wann.
+   Die Seite zeigt das JSON, das an die Meta Marketing API ginge. Gesendet
+   wird nichts.
+
+Regeln:
+
+- **Nur bestätigte Daten.** Landingpage und Creatives lesen nur die Fakten aus
+  Schritt 3: ohne offene Punkte und ohne den Block „Intern“. Fehlt ein Feld,
+  fehlt sein Abschnitt. Nichts wird ergänzt.
+- **Feste Vorlage, die KI schreibt nur Varianten.** Die Layouts sind fest. Die
+  Textvarianten sind Satzmuster mit Platzhaltern, einmal mit KI im Ton „du“ und
+  „Sie“ geschrieben und dann geprüft (`src/lib/campaign/patterns.ts`). Die
+  Anrede kommt aus dem Feld „Tonalität“. Tests stellen sicher, dass kein Muster
+  eine eigene Zahl oder einen eigenen Fakt mitbringt. Ein Mensch wählt die
+  Variante. Im Betrieb würde ein n8n-Schritt neue Muster im selben Format
+  liefern.
+- **„Quellen anzeigen“.** Jeder Text aus den Daten ist markiert. Ein Tipp zeigt
+  Feld, Wert und das wörtliche Zitat aus Fragebogen oder Gespräch.
+- **Zitate nur wörtlich.** Vorschläge sind ganze Redebeiträge des Kunden aus dem
+  Transkript, die einen bestätigten Fakt belegen. Sätze der Agentur und
+  Vertrauliches sind ausgeschlossen.
+- **AGG und (m/w/d).** Der Stellentitel trägt immer „(m/w/d)“. Die Wortliste
+  prüft alle ausgehenden Texte auf Alter, Geschlecht, Herkunft, Religion und
+  Familienstand. Sie ersetzt keine Rechtsprüfung.
+- **Meta: Sonderkategorie „Beschäftigung“.** Das JSON setzt
+  `special_ad_categories: ["EMPLOYMENT"]` und überall den Status `PAUSED`:
+  kein Targeting nach Geschlecht oder Postleitzahl, Alter 18 bis 65, Umkreis
+  25 km um den Ort. Die 25 km sind eine Annahme nach Metas Hilfeseiten und vor
+  dem Start zu prüfen. Was der Datensatz nicht kennt (Seite, Budget, Orts-ID,
+  Bilder nach dem Upload), bleibt als Platzhalter in `<…>` sichtbar.
+- **Alles erfunden.** „Haus Kranichwiese“ ist ein erfundener Name. Logo und
+  Bilder sind eigene SVG-Zeichnungen mit dem Hinweis „Beispielbild“. Keine
+  Fotos von Menschen, keine Marken, und die Handy-Vorschau ahmt keine echte App
+  nach. Jede Seite trägt „Demo – fiktiver Kunde, fiktive Daten“.
+
+**Wo die Daten liegen:** Im Prototyp liegt der Kampagnen-Datensatz im
+`localStorage` des Browsers (`src/lib/campaign/store.ts`): die Daten aus
+Schritt 3, die Entscheidungen, wer bestätigt hat, die Auswahl, die
+Testbewerbungen, die Freigabe und der Verlauf. So lesen Cockpit, Vorschau und
+Landingpage im eigenen Tab denselben Datensatz, ohne Datenbankmigration. Im
+Betrieb wird daraus eine Tabelle `campaigns` mit denselben Feldern und RLS.
+
+**Ohne n8n:** Die Seite „Kampagne“ bietet „Mit Beispieldaten öffnen“. Die
+Landingpage läuft auch allein mit `landingpage.html?beispiel`.
+
+**Gestaltung und Messwerte:** Farben aus dem Logo (Moorgrün, Wiesengrün,
+Halm), Schriften Besley und Figtree, selbst gehostet. Bewegung mit `motion`,
+150 bis 400 ms, und mit `prefers-reduced-motion` ohne Bewegung. Lighthouse
+mobil auf dem Produktions-Build: Performance 97 bis 98, Barrierefreiheit 100,
+Best Practices 100. SEO 60, weil die Demo-Seite absichtlich `noindex` setzt.
+JavaScript der Landingpage: etwa 134 KB gzip.
 
 ## Nächste Schritte
 

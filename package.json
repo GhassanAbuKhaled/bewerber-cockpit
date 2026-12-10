@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "check": "npm run lint && npm run typecheck && npm run test",
+    "creatives": "node scripts/creatives.mjs",
     "n8n:start": "docker compose -f n8n/docker-compose.yml up -d --wait",
     "n8n:stop": "docker compose -f n8n/docker-compose.yml --profile tunnel down",
     "n8n:import": "docker compose -f n8n/docker-compose.yml exec -T n8n n8n import:credentials --input=/import/credentials.mailpit.json && docker compose -f n8n/docker-compose.yml exec -T n8n n8n import:workflow --input=/import/bewerbung-bewerten.json && docker compose -f n8n/docker-compose.yml exec -T n8n n8n import:workflow --input=/import/leadflow.json && docker compose -f n8n/docker-compose.yml exec -T n8n n8n import:workflow --input=/import/kundendaten-auslesen.json && docker compose -f n8n/docker-compose.yml exec -T n8n n8n publish:workflow --id=BewerbungBewerten && docker compose -f n8n/docker-compose.yml exec -T n8n n8n publish:workflow --id=KundendatenAuslesen",
