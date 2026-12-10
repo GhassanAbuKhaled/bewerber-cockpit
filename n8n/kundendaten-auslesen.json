@@ -341,9 +341,9 @@
     },
     {
       "parameters": {
-        "content": "## Fehlerzweig\nIst die Antwort der KI ungültig, gibt es **genau einen zweiten Versuch**. Danach meldet der Workflow dem Cockpit „Manuell prüfen“ mit dem Grund, und die Ausführung endet rot. Das gilt auch, wenn die Anfrage selbst zweimal scheitert.",
-        "height": 200,
-        "width": 480,
+        "content": "## Fehlerzweig\nOhne gültiges Secret: sofort 401,\nohne KI-Aufruf.\n\nIst die Antwort der KI ungültig, gibt es\n**genau einen zweiten Versuch**. Danach\nmeldet der Workflow dem Cockpit\n„Manuell prüfen“ mit dem Grund, und die\nAusführung endet rot. Das gilt auch,\nwenn die Anfrage selbst zweimal scheitert.",
+        "height": 250,
+        "width": 1680,
         "color": 3
       },
       "id": "a8f26789-ac25-4aef-a54c-78186a5358fb",
@@ -351,8 +351,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1460,
-        240
+        -60,
+        220
       ]
     }
   ],
