@@ -21,6 +21,7 @@ const OnboardingPage = lazy(() =>
 )
 const LoginPage = lazy(() => import('@/pages/login-page').then((module) => ({ default: module.LoginPage })))
 const PrivacyPage = lazy(() => import('@/pages/privacy-page').then((module) => ({ default: module.PrivacyPage })))
+const CampaignPage = lazy(() => import('@/pages/campaign-page').then((module) => ({ default: module.CampaignPage })))
 const CreativeRenderPage = lazy(() =>
   import('@/pages/creative-render-page').then((module) => ({ default: module.CreativeRenderPage })),
 )
@@ -66,6 +67,9 @@ export default function App() {
             </Route>
             <Route path="leads" element={<LeadsPage />} />
             <Route path="onboarding" element={<OnboardingPage />} />
+            {/* Steps 4 and 5: landing page, creatives, approval. Without an id: the newest campaign. */}
+            <Route path="kampagne" element={<CampaignPage />} />
+            <Route path="kampagne/:id" element={<CampaignPage />} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />

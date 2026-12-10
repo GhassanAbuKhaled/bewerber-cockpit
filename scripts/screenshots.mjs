@@ -233,7 +233,8 @@ for (const size of SIZES.filter((candidate) => !process.env.SHOT_SIZE || candida
   }
 
   // 5. Agency: onboarding. The answer of the workflow is the recorded example, without an AI call.
-  if (wants('onboarding')) {
+  //    Then steps 4 and 5 from the same data: landing page, creatives, approval.
+  if (wants('onboarding') || wants('kampagne')) {
     await login('agentur')
     await page.route('**/functions/v1/extract-customer-data', (route) =>
       route.request().method() === 'POST'
@@ -263,9 +264,59 @@ for (const size of SIZES.filter((candidate) => !process.env.SHOT_SIZE || candida
     await shot('onboarding-3-bereit')
     await shot('onboarding-3-bereit-ganz', { fullPage: true })
     await page.unroute('**/functions/v1/extract-customer-data')
+
+    await page.getByRole('button', { name: 'Landingpage & Creatives erzeugen' }).click()
+    await page.getByRole('heading', { name: 'Landingpage & Creatives' }).waitFor()
+    // The landing page loads in its frame; the choices rise in.
+    await page.waitForTimeout(1800)
+    await shot('kampagne-1-landingpage')
+    await page.getByRole('switch', { name: 'Quellen anzeigen' }).click()
+    await page.waitForTimeout(500)
+    await shot('kampagne-1-quellen')
+    await page.getByRole('switch', { name: 'Quellen anzeigen' }).click()
+    await page.getByRole('tab', { name: 'Creatives' }).click()
+    await page.waitForTimeout(1200)
+    await shot('kampagne-2-creatives')
+    await shot('kampagne-2-creatives-ganz', { fullPage: true })
+    await page.getByRole('button', { name: /Team, Story und Reel 9:16/ }).click()
+    await page.waitForTimeout(400)
+    await page.locator('h2', { hasText: 'Team' }).scrollIntoViewIfNeeded()
+    await shot('kampagne-2-story')
+    await page.getByRole('tab', { name: /Freigabe/ }).click()
+    await page.waitForTimeout(800)
+    await shot('kampagne-3-freigabe')
+    await page.getByRole('button', { name: 'Testbewerbung senden' }).click()
+    await page.getByText('Kunde hat zugestimmt').click()
+    await page.getByRole('button', { name: 'Freigeben' }).click()
+    await page.getByText('Kampagne pausiert angelegt (Demo)', { exact: true }).first().waitFor()
+    await page.waitForTimeout(800)
+    await shot('kampagne-4-freigegeben')
+    await shot('kampagne-4-freigegeben-ganz', { fullPage: true })
   }
 
-  // 6. The rest.
+  // 6. The landing page on its own, as an applicant opens it from an ad (example data, no login).
+  if (wants('landing')) {
+    await page.goto(`${BASE}landingpage.html?beispiel`)
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(900)
+    await shot('landing-1-start')
+    // Scroll once through the page, so every section has come in.
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 400) {
+        window.scrollTo(0, y)
+        await new Promise((resolve) => setTimeout(resolve, 60))
+      }
+      window.scrollTo(0, 0)
+    })
+    await page.waitForTimeout(600)
+    await shot('landing-1-ganz', { fullPage: true })
+    await page.goto(`${BASE}landingpage.html?beispiel&quellen=1`)
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(900)
+    await shot('landing-2-quellen')
+  }
+
+  // 7. The rest.
   if (wants('misc')) {
     await page.goto(`${BASE}#/`)
     await page.evaluate(() => localStorage.clear())

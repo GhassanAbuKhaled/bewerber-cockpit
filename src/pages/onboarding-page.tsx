@@ -1,6 +1,6 @@
 import { Loader2Icon, RotateCcwIcon, SparklesIcon, TriangleAlertIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { CustomerDataReview } from '@/components/customer-data-review'
 import { ErrorNote } from '@/components/empty-state'
 import { PageLoading } from '@/components/page-loading'
@@ -8,6 +8,9 @@ import { RunLog } from '@/components/run-log'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/auth-context'
+import { createCampaign } from '@/lib/campaign/record'
+import { saveCampaign } from '@/lib/campaign/store'
+import type { Decisions } from '@/lib/customer-data'
 import { EXAMPLE_FRAGEBOGEN, EXAMPLE_TRANSKRIPT } from '@/lib/onboarding-example'
 import { FunctionCallError, useExtractCustomerData, useProfile } from '@/lib/queries'
 
@@ -32,6 +35,7 @@ export function OnboardingPage() {
   /** The form is open until a run has succeeded, and again when the texts are changed. */
   const [editing, setEditing] = useState(true)
   const extract = useExtractCustomerData()
+  const navigate = useNavigate()
 
   if (profile.isPending) return <PageLoading />
   if (!isAgency) return <Navigate to="/dashboard" replace />
@@ -50,6 +54,14 @@ export function OnboardingPage() {
     )
   }
 
+  /** Step 3 is confirmed: one campaign record holds the data, the decisions and who confirmed them. */
+  function confirm(decisions: Decisions) {
+    if (!extract.data) return
+    const campaign = createCampaign(extract.data, decisions, session?.user.email ?? 'unbekannt')
+    saveCampaign(campaign)
+    navigate(`/dashboard/kampagne/${campaign.id}`, { state: { neu: true } })
+  }
+
   const manualReview = extract.error instanceof FunctionCallError && extract.error.body?.error === 'manual_review'
   const result = !editing && extract.data ? extract.data : null
 
@@ -59,6 +71,7 @@ export function OnboardingPage() {
       <CustomerDataReview
         key={extract.submittedAt}
         data={result}
+        onConfirm={confirm}
         action={
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
             <RotateCcwIcon aria-hidden="true" />

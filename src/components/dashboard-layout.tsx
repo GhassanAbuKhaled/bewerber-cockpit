@@ -52,6 +52,9 @@ export function DashboardLayout() {
                     <NavLink to="/dashboard/onboarding" className={navClass}>
                       Onboarding
                     </NavLink>
+                    <NavLink to="/dashboard/kampagne" className={navClass}>
+                      Kampagne
+                    </NavLink>
                   </>
                 ) : (
                   <NavLink to="/dashboard" className={navClass}>

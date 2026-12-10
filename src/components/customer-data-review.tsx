@@ -1,7 +1,7 @@
 import type { CustomerData, Entry, Source } from '@shared/customer-data.ts'
 import { SOURCES } from '@shared/customer-data.ts'
 import { cn } from 'cn'
-import { CheckIcon, CopyIcon, LockIcon, Undo2Icon } from 'lucide-react'
+import { CheckIcon, CopyIcon, LockIcon, Undo2Icon, WandSparklesIcon } from 'lucide-react'
 import { Tabs } from 'radix-ui'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -98,6 +98,11 @@ interface ReviewProps {
   data: CustomerData
   /** Shown under the status in the header, e.g. the way back to the two texts. */
   action?: ReactNode
+  /**
+   * Step 4 starts here: the person confirms the data with the decisions made
+   * on this page. The button stays off until every open point is cleared.
+   */
+  onConfirm?: (decisions: Decisions) => void
 }
 
 /**
@@ -105,7 +110,7 @@ interface ReviewProps {
  * call, with the open points first. A person clears each open point here;
  * the decisions live in this page only, nothing is stored.
  */
-export function CustomerDataReview({ data, action }: ReviewProps) {
+export function CustomerDataReview({ data, action, onConfirm }: ReviewProps) {
   const [decisions, setDecisions] = useState<Decisions>({})
   const [activePassage, setActivePassage] = useState<string | null>(null)
   /** The open tab of the table; until a person picks one, the first group. */
@@ -309,6 +314,24 @@ export function CustomerDataReview({ data, action }: ReviewProps) {
               ? 'Bereit für Landingpage und Anzeigen'
               : `${review.openCount} ${review.openCount === 1 ? 'Punkt' : 'Punkte'} offen`}
           </p>
+          {onConfirm && (
+            <div className="flex flex-col gap-1.5 lg:items-end">
+              <Button
+                size="lg"
+                disabled={!review.ready}
+                aria-describedby={review.ready ? undefined : 'confirm-hint'}
+                onClick={() => onConfirm(decisions)}
+              >
+                <WandSparklesIcon aria-hidden="true" />
+                Landingpage &amp; Creatives erzeugen
+              </Button>
+              {!review.ready && (
+                <p id="confirm-hint" className="text-sm text-muted-foreground">
+                  Erst alle offenen Punkte klären.
+                </p>
+              )}
+            </div>
+          )}
           {action}
         </div>
       </header>
