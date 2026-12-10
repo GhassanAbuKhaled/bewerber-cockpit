@@ -282,7 +282,7 @@ for (const size of SIZES.filter((candidate) => !process.env.SHOT_SIZE || candida
     await shot('kampagne-2-creatives-ganz', { fullPage: true })
     await page.getByRole('button', { name: /Team, Story und Reel 9:16/ }).click()
     await page.waitForTimeout(400)
-    await page.locator('h2', { hasText: 'Team' }).scrollIntoViewIfNeeded()
+    await page.getByRole('heading', { name: 'Anzeigentext' }).scrollIntoViewIfNeeded()
     await shot('kampagne-2-story')
     await page.getByRole('tab', { name: /Freigabe/ }).click()
     await page.waitForTimeout(800)

@@ -582,9 +582,9 @@ Nach Schritt 3 folgen Schritt 4 (Landingpage und Anzeigen) und Schritt 5
 erzeugen“ einen Kampagnen-Datensatz an und öffnet die Seite „Kampagne“. Sie ist
 nur für die Agentur-Rolle sichtbar.
 
-| Texte wählen, Vorschau im Handy | Nach der Freigabe |
-| --- | --- |
-| ![Seite Kampagne: links die Textvarianten für die Zeile unter dem Titel, rechts die echte Landingpage in einem Handy-Rahmen](docs/screenshots/kampagne-landingpage.png) | ![Seite Kampagne, Freigabe: Prüfliste, Status „Kampagne pausiert angelegt (Demo)“ und das JSON für die Meta Marketing API](docs/screenshots/kampagne-freigegeben.png) |
+| Texte wählen, Vorschau im Handy | Alle neun Creatives, Anzeigentext je Blickwinkel | Nach der Freigabe |
+| --- | --- | --- |
+| ![Seite Kampagne: links die Textvarianten für die Zeile unter dem Titel, rechts die echte Landingpage in einem Handy-Rahmen](docs/screenshots/kampagne-landingpage.png) | ![Seite Kampagne, Creatives: neun Anzeigenbilder in drei Zeilen (Gehalt, Team, Flexibilität) und drei Formaten, rechts eine Anzeige im Handy](docs/screenshots/kampagne-creatives.png) | ![Seite Kampagne, Freigabe: Prüfliste, Status „Kampagne pausiert angelegt (Demo)“ und das JSON für die Meta Marketing API](docs/screenshots/kampagne-freigegeben.png) |
 
 | Landingpage am Handy | „Quellen anzeigen“ | Creative „Gehalt“ 4:5 | Creative „Team“ 4:5 |
 | --- | --- | --- | --- |
