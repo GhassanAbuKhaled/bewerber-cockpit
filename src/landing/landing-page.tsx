@@ -314,14 +314,19 @@ function Salary({ content }: { content: LandingContent }) {
               {rahmen.map((item) => {
                 const Icon = RAHMEN_ICONS[item.label] ?? ClockIcon
                 return (
-                  <div key={item.label} className="flex gap-4 py-5">
-                    <Icon className="mt-0.5 size-6 shrink-0 text-wiese" strokeWidth={1.75} aria-hidden="true" />
-                    <div>
-                      <dt className="text-[0.9375rem] font-semibold text-grau">{item.label}</dt>
-                      <dd className="mt-0.5 text-[1.1875rem] font-semibold">
-                        <Q t={item.text} />
-                      </dd>
-                    </div>
+                  // Only dt and dd inside a group of a dl: the icon belongs to the term.
+                  <div key={item.label} className="relative py-5 pl-10">
+                    <dt className="text-[0.9375rem] font-semibold text-grau">
+                      <Icon
+                        className="absolute top-5.5 left-0 size-6 text-wiese"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      {item.label}
+                    </dt>
+                    <dd className="mt-0.5 text-[1.1875rem] font-semibold">
+                      <Q t={item.text} />
+                    </dd>
                   </div>
                 )
               })}
