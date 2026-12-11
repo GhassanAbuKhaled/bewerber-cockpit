@@ -2,7 +2,7 @@
  * How an ad would look in a feed or as a story: a neutral phone layout, on
  * purpose not the look of any real app.
  */
-import { ChevronUpIcon, EllipsisIcon } from 'lucide-react'
+import { ChevronUpIcon, EllipsisIcon, HeartIcon, MessageCircleIcon, Share2Icon } from 'lucide-react'
 import type { AdCopy, CreativeContent, Format } from '@/lib/campaign/content'
 import { KranichMark } from './brand'
 import { BRAND, hasBrand } from './brand-tokens'
@@ -28,6 +28,31 @@ function Sender({ name, light }: { name: string; light?: boolean }) {
         <span className={light ? 'block text-sm font-bold text-white' : 'block text-sm font-bold'}>{name}</span>
         <span className={light ? 'block text-xs text-white/80' : 'block text-xs text-muted-foreground'}>Anzeige</span>
       </span>
+    </div>
+  )
+}
+
+/** What follows the ad in a feed: the reactions, then the next post, cut off by the screen. */
+function FeedAfterAd() {
+  return (
+    <div aria-hidden="true">
+      <div className="flex items-center gap-4 px-3 py-2.5 text-ink">
+        <HeartIcon className="size-5" strokeWidth={1.75} />
+        <MessageCircleIcon className="size-5" strokeWidth={1.75} />
+        <Share2Icon className="size-5" strokeWidth={1.75} />
+      </div>
+      <div className="mt-2 border-t border-linen-200 px-3 pt-3">
+        <div className="flex items-center gap-2.5">
+          <span className="size-8 shrink-0 rounded-full bg-linen-200" />
+          <span className="space-y-1.5">
+            <span className="block h-2.5 w-28 rounded-full bg-linen-200" />
+            <span className="block h-2 w-16 rounded-full bg-linen-200" />
+          </span>
+        </div>
+        <span className="mt-3 block h-2.5 w-full rounded-full bg-linen-200" />
+        <span className="mt-1.5 block h-2.5 w-3/4 rounded-full bg-linen-200" />
+      </div>
+      <div className="mt-3 h-72 bg-linen-200" />
     </div>
   )
 }
@@ -82,6 +107,7 @@ export function AdPreview({
           {content.cta}
         </span>
       </div>
+      <FeedAfterAd />
     </div>
   )
 }

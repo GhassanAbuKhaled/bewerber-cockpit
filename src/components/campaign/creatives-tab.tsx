@@ -94,11 +94,7 @@ export function CreativesTab({ kampagne, locked, fresh }: { kampagne: Kampagne; 
             {angles.map(({ angle }) => {
               const count = FORMATS.filter((format) => picked.has(creativeId(angle, format.id))).length
               return (
-                <Tabs.Trigger
-                  key={angle}
-                  value={angle}
-                  className={TAB_TRIGGER}
-                >
+                <Tabs.Trigger key={angle} value={angle} className={TAB_TRIGGER}>
                   {ANGLE_LABELS[angle]}
                   <span className="font-sans text-xs text-muted-foreground sm:text-sm" aria-hidden="true">
                     {count}/3
@@ -209,7 +205,8 @@ export function CreativesTab({ kampagne, locked, fresh }: { kampagne: Kampagne; 
           </div>
         </PhoneFrame>
         <p className="mt-3 text-center text-sm text-muted-foreground">
-          {ANGLE_LABELS[current.angle]}, {previewFormat.label}. Neutrale Vorschau, keine echte App.
+          {ANGLE_LABELS[current.angle]}, {previewFormat.label}.{' '}
+          {previewFormat.id === '9x16' ? 'So erscheint die Anzeige als Story.' : 'So erscheint die Anzeige im Feed.'}
         </p>
       </div>
     </div>

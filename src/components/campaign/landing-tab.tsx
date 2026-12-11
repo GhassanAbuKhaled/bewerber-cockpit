@@ -1,6 +1,6 @@
 import { cn } from 'cn'
-import { ExternalLinkIcon, MonitorIcon, SmartphoneIcon } from 'lucide-react'
-import { Tabs } from 'radix-ui'
+import { ExternalLinkIcon, Maximize2Icon, Minimize2Icon, MonitorIcon, SmartphoneIcon } from 'lucide-react'
+import { Dialog, Tabs } from 'radix-ui'
 import { useEffect, useRef, useState } from 'react'
 import { PhoneFrame } from '@/components/phone-frame'
 import { alltagOptions, anredeOf, heroOptions } from '@/lib/campaign/content'
@@ -15,27 +15,27 @@ const NONE = 'kein'
 /** The parts of the page with a text to pick; the landing page scrolls to the same names. */
 type Part = 'heroZeile' | 'alltag' | 'zitat'
 
-function useWidth<T extends HTMLElement>() {
+function useSize<T extends HTMLElement>() {
   const ref = useRef<T>(null)
-  const [width, setWidth] = useState(0)
+  const [size, setSize] = useState({ width: 0, height: 0 })
   useEffect(() => {
     const element = ref.current
     if (!element) return
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    const observer = new ResizeObserver(([entry]) =>
+      setSize({ width: entry.contentRect.width, height: entry.contentRect.height }),
+    )
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
-  return [ref, width] as const
+  return [ref, size] as const
 }
 
 /**
- * The real landing page in a frame, scaled down. "Quellen anzeigen" and the
- * open tab go to the page as messages, so they work without a reload.
+ * A frame of the real landing page. "Quellen anzeigen" and the open tab go to
+ * the page as messages, so they work without a reload.
  */
-function Preview({ id, sources, part }: { id: string; sources: boolean; part: Part }) {
-  const [device, setDevice] = useState<'handy' | 'desktop'>('handy')
+function useLandingFrame(sources: boolean, part: Part) {
   const frame = useRef<HTMLIFrameElement>(null)
-  const [boxRef, boxWidth] = useWidth<HTMLDivElement>()
 
   function post(message: object) {
     frame.current?.contentWindow?.postMessage(message, window.location.origin)
@@ -43,7 +43,7 @@ function Preview({ id, sources, part }: { id: string; sources: boolean; part: Pa
   useEffect(() => post({ type: 'quellen', an: sources }), [sources])
   useEffect(() => post({ type: 'zeigen', teil: part }), [part])
   useEffect(() => {
-    // The page says when it is on screen (first load, or Handy and Desktop switched): it gets both again.
+    // The page says when it is on screen (first load, Handy and Desktop switched, or enlarged): it gets both again.
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || (event.data as { type?: string })?.type !== 'bereit') return
       post({ type: 'quellen', an: sources })
@@ -52,6 +52,85 @@ function Preview({ id, sources, part }: { id: string; sources: boolean; part: Pa
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [sources, part])
+
+  return frame
+}
+
+/** The desktop page as large as the window allows: 1440 px wide, scaled down to fit, never up. */
+function LargeDesktop({ id, sources, part }: { id: string; sources: boolean; part: Part }) {
+  const frame = useLandingFrame(sources, part)
+  const [boxRef, box] = useSize<HTMLDivElement>()
+  const width = Math.max(1440, box.width)
+  const scale = box.width / width
+
+  return (
+    <div ref={boxRef} className="min-h-0 flex-1 overflow-hidden">
+      {box.width > 0 && (
+        <iframe
+          ref={frame}
+          title="Landingpage auf dem Desktop, vergrößert"
+          src={landingUrl(id)}
+          style={{
+            width,
+            height: box.height / scale,
+            border: 0,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function SourcesSwitch({
+  on,
+  onChange,
+  className,
+}: {
+  on: boolean
+  onChange: (on: boolean) => void
+  className?: string
+}) {
+  return (
+    <label className={cn('flex w-fit cursor-pointer items-center gap-3 font-semibold', className)}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        onClick={() => onChange(!on)}
+        className={cn(
+          'focus-ring relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200',
+          on ? 'bg-petrol-700' : 'bg-linen-300',
+        )}
+      >
+        <span
+          className={cn(
+            'absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform duration-200',
+            on && 'translate-x-5',
+          )}
+        />
+      </button>
+      Quellen anzeigen
+    </label>
+  )
+}
+
+function Preview({
+  id,
+  sources,
+  onSources,
+  part,
+}: {
+  id: string
+  sources: boolean
+  onSources: (on: boolean) => void
+  part: Part
+}) {
+  const [device, setDevice] = useState<'handy' | 'desktop'>('handy')
+  const [large, setLarge] = useState(false)
+  const frame = useLandingFrame(sources, part)
+  const [boxRef, { width: boxWidth }] = useSize<HTMLDivElement>()
 
   const phone = { width: 390, scale: 308 / 390, height: 540 }
   const desktopScale = boxWidth / 1440
@@ -114,10 +193,18 @@ function Preview({ id, sources, part }: { id: string; sources: boolean; part: Pa
           </PhoneFrame>
         ) : (
           <div className="overflow-hidden rounded-xl border border-linen-300 bg-card shadow-sm">
-            <div className="flex h-8 items-center gap-1.5 border-b border-linen-300 px-3" aria-hidden="true">
-              <span className="size-2.5 rounded-full bg-linen-300" />
-              <span className="size-2.5 rounded-full bg-linen-300" />
-              <span className="size-2.5 rounded-full bg-linen-300" />
+            <div className="flex h-8 items-center gap-1.5 border-b border-linen-300 pr-1.5 pl-3">
+              <span className="size-2.5 rounded-full bg-linen-300" aria-hidden="true" />
+              <span className="size-2.5 rounded-full bg-linen-300" aria-hidden="true" />
+              <span className="size-2.5 rounded-full bg-linen-300" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setLarge(true)}
+                className="focus-ring ml-auto flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors duration-150 hover:bg-linen-200 hover:text-foreground"
+              >
+                <Maximize2Icon className="size-3.5" aria-hidden="true" />
+                Vergrößern
+              </button>
             </div>
             {boxWidth > 0 && (
               <div style={{ height: desktopHeight, overflow: 'hidden' }}>
@@ -139,6 +226,41 @@ function Preview({ id, sources, part }: { id: string; sources: boolean; part: Pa
           </div>
         )}
       </div>
+
+      <Dialog.Root open={large} onOpenChange={setLarge}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-60 bg-petrol-950/50 duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            className="fixed inset-3 z-60 flex flex-col overflow-hidden rounded-xl border border-linen-300 bg-card shadow-float duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:inset-6"
+          >
+            <div className="flex h-11 shrink-0 items-center gap-1.5 border-b border-linen-300 pr-2 pl-4">
+              <span className="size-3 rounded-full bg-linen-300" aria-hidden="true" />
+              <span className="size-3 rounded-full bg-linen-300" aria-hidden="true" />
+              <span className="size-3 rounded-full bg-linen-300" aria-hidden="true" />
+              <Dialog.Title className="ml-3 truncate text-sm font-semibold">Landingpage auf dem Desktop</Dialog.Title>
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                <SourcesSwitch on={sources} onChange={onSources} className="mr-2 text-sm" />
+                <span className="mr-1 h-5 w-px bg-linen-300" aria-hidden="true" />
+                <a
+                  href={landingUrl(id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="focus-ring flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-semibold transition-colors duration-150 hover:bg-linen-200"
+                >
+                  <span className="hidden sm:inline">In neuem Tab öffnen</span>
+                  <ExternalLinkIcon className="size-4" aria-hidden="true" />
+                </a>
+                <Dialog.Close className="focus-ring flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-semibold transition-colors duration-150 hover:bg-linen-200">
+                  <Minimize2Icon className="size-4" aria-hidden="true" />
+                  Verkleinern
+                </Dialog.Close>
+              </div>
+            </div>
+            <LargeDesktop id={id} sources={sources} part={part} />
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   )
 }
@@ -226,9 +348,9 @@ export function LandingTab({ kampagne, locked, fresh }: { kampagne: Kampagne; lo
     <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,42rem)_minmax(0,26rem)] lg:justify-between xl:grid-cols-[minmax(0,42rem)_minmax(0,34rem)]">
       <div className={cn(enter, 'delay-300 motion-reduce:animate-none')}>
         <p className="max-w-prose leading-relaxed text-muted-foreground">
-          Feste Vorlage, Fakten nur aus den bestätigten Daten. Die Textvarianten im Ton des Kunden (
-          {ausDaten ? `Anrede „${anrede}“ laut Daten` : 'keine Anrede in den Daten, daher „Sie“'}) hat die KI vorab
-          geschrieben. Sie wählen hier aus; die Vorschau ändert sich sofort.
+          Jede Zahl und jeder Vorteil stammt aus den bestätigten Daten. Die Textvarianten hat die KI vorab im Ton des
+          Kunden geschrieben ({ausDaten ? `Anrede „${anrede}“ laut Daten` : 'keine Anrede in den Daten, daher „Sie“'}).
+          Sie wählen aus, die Vorschau folgt sofort.
         </p>
 
         <Tabs.Root value={shown} onValueChange={(value) => setOpen(value as Part)} className="mt-7">
@@ -248,27 +370,8 @@ export function LandingTab({ kampagne, locked, fresh }: { kampagne: Kampagne; lo
       </div>
 
       <div className={cn('lg:sticky lg:top-6 lg:self-start', enter, 'motion-reduce:animate-none')}>
-        <label className="mb-4 flex w-fit cursor-pointer items-center gap-3 font-semibold">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={sources}
-            onClick={() => setSources((on) => !on)}
-            className={cn(
-              'focus-ring relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200',
-              sources ? 'bg-petrol-700' : 'bg-linen-300',
-            )}
-          >
-            <span
-              className={cn(
-                'absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform duration-200',
-                sources && 'translate-x-5',
-              )}
-            />
-          </button>
-          Quellen anzeigen
-        </label>
-        <Preview id={kampagne.id} sources={sources} part={shown} />
+        <SourcesSwitch on={sources} onChange={setSources} className="mb-4" />
+        <Preview id={kampagne.id} sources={sources} onSources={setSources} part={shown} />
       </div>
     </div>
   )

@@ -180,21 +180,42 @@ describe('a person clears an open point', () => {
 })
 
 describe('message to the customer', () => {
-  it('lists every open question with its field, from a fixed template', () => {
-    const message = customerMessage(reviewOf(EXAMPLE_ANSWER).questions)
-    expect(message).toContain('haben wir noch 2 Fragen:')
-    expect(message).toContain('1. Gehalt: von: Im Fragebogen steht „3.600 €“, im Gespräch steht „3.800 €“. Was gilt?')
-    expect(message).toMatch(/\n2\. Stelle: Schichtmodell: Welches Schichtmodell .*\?\n/)
-    expect(message.startsWith('Guten Tag,\n')).toBe(true)
+  const transcript = EXAMPLE_ANSWER.quellen.Gespräch
+  const message = customerMessage(reviewOf(EXAMPLE_ANSWER).questions, transcript)
+
+  it('greets the customer and signs with the agency, both by name from the transcript', () => {
+    expect(message.startsWith('Guten Tag Maren Petersen,\n')).toBe(true)
+    expect(message.endsWith('\n\nViele Grüße\nJonas Weber')).toBe(true)
   })
 
-  it('says "eine Frage" when one is left', () => {
+  it('lists every open question under a topic in the customer’s words', () => {
+    expect(message).toContain('haben wir noch zwei kurze Fragen:')
+    expect(message).toContain(
+      '1. Einstiegsgehalt: Im Fragebogen haben Sie 3.600 € angegeben, im Gespräch 3.800 €. Mit welchem Betrag dürfen wir werben?',
+    )
+    expect(message).toMatch(/\n2\. Schichtmodell: Welches Schichtmodell .*\?\n/)
+    expect(message).not.toMatch(/Gehalt: von|Stelle: /)
+  })
+
+  it('says "eine kurze Frage" when one is left', () => {
     const { questions } = reviewOf(EXAMPLE_ANSWER, { gehalt_von: BOTH_CLEARED.gehalt_von })
-    expect(customerMessage(questions)).toContain('haben wir noch eine Frage:')
+    expect(customerMessage(questions, transcript)).toContain('haben wir noch eine kurze Frage:')
+  })
+
+  it('stays polite without a list of participants', () => {
+    const plain = customerMessage(reviewOf(EXAMPLE_ANSWER).questions, 'Anna: Hallo.')
+    expect(plain.startsWith('Guten Tag,\n')).toBe(true)
+    expect(plain.endsWith('\n\nViele Grüße')).toBe(true)
+  })
+
+  it('falls back to the workflow’s question when a contradiction is not one value per source', () => {
+    const [salary] = reviewOf(EXAMPLE_ANSWER).questions
+    const odd = { ...salary, field: { ...salary.field, angaben: salary.field.angaben.slice(0, 1) } }
+    expect(customerMessage([odd], transcript)).toContain(`1. Einstiegsgehalt: ${salary.frage}`)
   })
 
   it('never mentions the confidential remark', () => {
-    expect(customerMessage(reviewOf(EXAMPLE_ANSWER).questions)).not.toMatch(/gekündigt|Unter uns/)
+    expect(message).not.toMatch(/gekündigt|Unter uns/)
   })
 })
 

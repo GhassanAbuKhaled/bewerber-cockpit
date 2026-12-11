@@ -9,6 +9,7 @@
  */
 import type { CustomerData, Source } from '@shared/customer-data.ts'
 import type { Decision, Decisions } from '@/lib/customer-data'
+import { participantsOf } from '@/lib/participants'
 
 /** The one group that never reaches landing page or ads (same rule as step 3). */
 const INTERNAL_GROUP = 'Intern'
@@ -105,9 +106,6 @@ function normalise(text: string): string {
 /** Fields whose quotes make a good sentence on the landing page, best first. */
 const QUOTE_ORDER = ['gehalt_von', 'benefits', 'zielgruppe_wunsch', 'stelle_schichtmodell', 'stelle_arbeitszeit']
 
-/** Speakers from the agency side are never quoted as the customer. */
-const AGENCY_ROLE = /kundenbetreu|agentur|berat/i
-
 /**
  * Sentences the customer really said, for the quote on the landing page.
  *
@@ -119,13 +117,8 @@ export function quoteCandidates(data: CustomerData, facts: Fakten): Zitat[] {
   const transcript = data.quellen['Gespräch']
   const lines = transcript.split('\n').map((line) => line.trim())
 
-  // "Teilnehmer: Maren Petersen (Pflegedienstleitung), Jonas Weber (Kundenbetreuer)"
-  const roles = new Map<string, string>()
-  const participants = lines.find((line) => /^teilnehmer(innen)?:/i.test(line))
-  for (const person of participants?.replace(/^[^:]*:/, '').split(',') ?? []) {
-    const match = /^\s*(.+?)\s*\((.+)\)\s*$/.exec(person)
-    if (match) roles.set(match[1], match[2])
-  }
+  // Speakers from the agency side are never quoted as the customer.
+  const people = new Map(participantsOf(transcript).map((person) => [person.name, person]))
 
   const confidential = data.felder
     .filter((field) => field.gruppe === INTERNAL_GROUP)
@@ -147,8 +140,9 @@ export function quoteCandidates(data: CustomerData, facts: Fakten): Zitat[] {
       const match = line ? /^([^:]{2,60}):\s*(.+)$/.exec(line) : null
       if (!match) continue
       const [, sprecher, text] = match
-      const rolle = roles.get(sprecher.trim()) ?? null
-      if (rolle && AGENCY_ROLE.test(rolle)) continue
+      const person = people.get(sprecher.trim())
+      if (person?.agentur) continue
+      const rolle = person?.rolle ?? null
       if (confidential.some((secret) => normalise(text).includes(secret) || secret.includes(normalise(text)))) continue
       if (found.some((zitat) => zitat.text === text.trim())) continue
       found.push({ text: text.trim(), sprecher: sprecher.trim(), rolle, key: fact.key })

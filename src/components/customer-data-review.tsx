@@ -266,7 +266,7 @@ export function CustomerDataReview({ data, action, onConfirm }: ReviewProps) {
   ].filter((item) => item.value !== null)
 
   const groups = [...new Set(review.fields.map((field) => field.gruppe))]
-  const message = customerMessage(review.questions)
+  const message = customerMessage(review.questions, data.quellen['Gespräch'])
   const initials =
     preview.absender.startsWith('[') || preview.absender === ''
       ? '?'
@@ -389,14 +389,11 @@ export function CustomerDataReview({ data, action, onConfirm }: ReviewProps) {
                     </summary>
                     <div className="mt-3 rounded-2xl bg-linen-200 px-5 py-5 sm:px-6">
                       <p className="max-w-prose leading-relaxed whitespace-pre-wrap">{message}</p>
-                      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <div className="mt-4">
                         <Button variant="outline" size="sm" onClick={copyMessage}>
                           <CopyIcon aria-hidden="true" />
                           Text kopieren
                         </Button>
-                        <p className="text-sm text-muted-foreground">
-                          Feste Vorlage, ohne KI. Das Cockpit verschickt nichts.
-                        </p>
                       </div>
                     </div>
                   </details>
@@ -436,7 +433,7 @@ export function CustomerDataReview({ data, action, onConfirm }: ReviewProps) {
           </section>
 
           <section aria-labelledby="daraus-entsteht">
-            <SectionHeading note="Eine feste Textvorlage setzt die Werte von oben ein, ohne KI. Was markiert ist, bleibt offen, bis es geklärt ist.">
+            <SectionHeading note="Nur die geprüften Werte von oben, Wort für Wort. Was markiert ist, bleibt offen, bis es geklärt ist.">
               <span id="daraus-entsteht">Daraus entsteht</span>
             </SectionHeading>
             <div className="grid gap-5 md:grid-cols-[1.1fr_1fr]">

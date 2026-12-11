@@ -5,6 +5,7 @@
  */
 import type { CustomerData, Entry, Field, FieldStatus, OpenPoint, Source } from '@shared/customer-data.ts'
 import { SOURCES } from '@shared/customer-data.ts'
+import { participantsOf } from '@/lib/participants'
 
 /** A field a person has cleared no longer shows the status the workflow gave it. */
 export type DisplayStatus = FieldStatus | 'geklaert'
@@ -60,6 +61,11 @@ export interface FieldView extends Field {
   anzeigeStatus: DisplayStatus
 }
 
+/** An open point of the workflow together with the field it is about. */
+export interface Question extends OpenPoint {
+  field: FieldView
+}
+
 export interface Review {
   /** The public fields in the order of the workflow. */
   fields: FieldView[]
@@ -68,7 +74,7 @@ export interface Review {
   /** Every field the workflow marked, open or cleared, in the order of the cards. */
   cards: FieldView[]
   /** Questions for the customer: only for points that are still open, in the order of the cards. */
-  questions: OpenPoint[]
+  questions: Question[]
   /** How many fields have which status, for the legend. Statuses that do not occur are left out. */
   counts: Array<{ status: DisplayStatus; count: number }>
   /** How many quotes the workflow found in the original texts. */
@@ -101,8 +107,10 @@ export function reviewOf(data: CustomerData, decisions: Decisions = {}): Review 
 
   const questions = cards
     .filter((field) => field.offen)
-    .map((field) => data.offene_punkte.find((point) => point.feld === field.label))
-    .filter((point) => point !== undefined)
+    .flatMap((field): Question[] => {
+      const point = data.offene_punkte.find((candidate) => candidate.feld === field.label)
+      return point ? [{ ...point, field }] : []
+    })
 
   const counts = STATUS_ORDER.map((status) => ({
     status,
@@ -129,17 +137,72 @@ export function joinedValue(field: Pick<Field, 'angaben'>): string {
   return field.angaben.map((entry) => entry.anzeige).join(', ')
 }
 
-/** The ready-made message to the customer. A fixed template; a person sends it. */
-export function customerMessage(questions: OpenPoint[]): string {
-  const count = questions.length === 1 ? 'eine Frage' : `${questions.length} Fragen`
+// ---------------------------------------------------------------------------
+// The message to the customer
+// ---------------------------------------------------------------------------
+
+/** How the message names a field: in the customer's words, not in the form's. */
+const TOPICS: Record<string, string> = {
+  einrichtung_name: 'Name der Einrichtung',
+  einrichtung_art: 'Art der Einrichtung',
+  stelle_titel: 'Bezeichnung der Stelle',
+  stelle_arbeitszeit: 'Arbeitszeit',
+  stelle_schichtmodell: 'Schichtmodell',
+  stelle_beginn: 'Beginn',
+  zielgruppe_muss: 'Voraussetzungen',
+  zielgruppe_wunsch: 'Wunschprofil',
+  benefits: 'Vorteile',
+  gehalt_von: 'Einstiegsgehalt',
+  gehalt_bis: 'Obere Gehaltsgrenze',
+  gehalt_extras: 'Zuschläge und Extras',
+  standort_ort: 'Ort',
+  standort_plz: 'Postleitzahl',
+  tonalitaet_anrede: 'Anrede in den Texten',
+  tonalitaet_stil: 'Ton der Texte',
+}
+
+const AMOUNT = /^[\d.]+ €$/
+const SALARY = new Set(['gehalt_von', 'gehalt_bis'])
+
+/** "Im Fragebogen haben Sie 3.600 € angegeben, im Gespräch 3.800 €. …", or null when the values do not fit it. */
+function contradiction(field: FieldView): string | null {
+  const [fragebogen, gespraech] = SOURCES.map((source) => field.angaben.filter((entry) => entry.quelle === source))
+  if (fragebogen.length !== 1 || gespraech.length !== 1) return null
+  const show = (entry: Entry) => (AMOUNT.test(entry.anzeige) ? entry.anzeige : `„${entry.anzeige}“`)
+  const ask = SALARY.has(field.key) ? 'Mit welchem Betrag dürfen wir werben?' : 'Welche Angabe stimmt?'
+  return `Im Fragebogen haben Sie ${show(fragebogen[0])} angegeben, im Gespräch ${show(gespraech[0])}. ${ask}`
+}
+
+const NUMBERS = ['', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf']
+
+/**
+ * The ready-made message to the customer. A fixed template; a person sends it.
+ * It greets the customer and signs with the agency's name from the list of
+ * participants in the transcript, when there is one.
+ */
+export function customerMessage(questions: Question[], transcript: string): string {
+  const people = participantsOf(transcript)
+  const customer = people.find((person) => !person.agentur)?.name
+  const agent = people.find((person) => person.agentur)?.name
+  const count =
+    questions.length === 1 ? 'eine kurze Frage' : `${NUMBERS[questions.length] ?? questions.length} kurze Fragen`
+
+  const lines = questions.map((point, index) => {
+    const question = (point.art === 'Widerspruch' && contradiction(point.field)) || point.frage
+    return `${index + 1}. ${TOPICS[point.field.key] ?? point.feld}: ${question}`
+  })
+
   return [
-    'Guten Tag,',
+    customer ? `Guten Tag ${customer},` : 'Guten Tag,',
     '',
-    `vielen Dank für das Gespräch. Bevor wir Landingpage und Anzeigen erstellen, haben wir noch ${count}:`,
+    `vielen Dank für das Gespräch und den ausgefüllten Fragebogen. Damit Landingpage und Anzeigen von Anfang an stimmen, haben wir noch ${count}:`,
     '',
-    ...questions.map((point, index) => `${index + 1}. ${point.feld}: ${point.frage}`),
+    ...lines,
     '',
-    'Sobald wir Ihre Antwort haben, geht es weiter.',
+    'Eine kurze Antwort genügt, danach legen wir direkt los.',
+    '',
+    'Viele Grüße',
+    ...(agent ? [agent] : []),
   ].join('\n')
 }
 
