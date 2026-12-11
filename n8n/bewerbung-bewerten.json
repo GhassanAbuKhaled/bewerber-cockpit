@@ -595,6 +595,22 @@
     },
     {
       "parameters": {
+        "content": "## Worauf die KI achtet\n**Grundlage:** die Anforderungen der Stelle. Jede Stelle hat eigene: Pflicht und Plus.\n\n**Die KI sieht nur:** Beruf, Berufsjahre, Examen, Voll- oder Teilzeit, Führerschein, Starttermin und fachliche Infos aus der Nachricht. Kein Name, keine Telefonnummer, keine E-Mail.\n\n- **75–100 · einladen:** alle Pflicht-Kriterien erfüllt\n- **50–74 · prüfen:** etwas Wichtiges fehlt oder ist unklar\n- **0–49 · absagen:** ein Pflicht-Kriterium fehlt sicher\n\n**Zählt nicht (AGG):** Alter, Geschlecht, Herkunft, Religion, Behinderung, Familienstand, Kinder, Rechtschreibung. Mehr Jahre als verlangt sind kein Plus.\n\n**Fehlt eine Angabe:** kein Minuspunkt, sondern eine offene Frage.\n\n**Die KI empfiehlt nur. Ein Mensch entscheidet.**",
+        "height": 300,
+        "width": 900,
+        "color": 5
+      },
+      "id": "5b1e6c2a-7d4f-4c8e-9a3b-2f6d8e1c4a70",
+      "name": "Notiz Kriterien",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        -520
+      ]
+    },
+    {
+      "parameters": {
         "content": "## 4 · Ergebnis\nBewertung in Supabase speichern, die Einrichtung per E-Mail informieren (auch nach „Erneut bewerten“, dann mit dem Betreff „Bewerbung neu bewertet“) und eine Zeile fürs Reporting in Airtable schreiben. E-Mail und Airtable enthalten keine Kontaktdaten. Scheitert einer der beiden Schritte, bleibt die Bewertung gültig.",
         "height": 440,
         "width": 1180,
