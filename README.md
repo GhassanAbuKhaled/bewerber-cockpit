@@ -546,6 +546,8 @@ ein Onboarding-Gespräch. Die Seite „Onboarding“ im Cockpit macht aus beiden
 Texten geprüfte Kundendaten für Landingpage und Anzeigen: Zielgruppe, Benefits,
 Gehalt, Standort und Tonalität. Sichtbar ist sie nur für die Agentur-Rolle.
 
+Auch als eigenes Projekt, ohne Anmeldung: [Kampagnen-Studio](https://github.com/ghassanabukhaled/kampagnen-studio) · [Live](https://ghassanabukhaled.github.io/kampagnen-studio/)
+
 | Offene Punkte zuerst | Nach der Klärung durch einen Menschen |
 | --- | --- |
 | ![Seite Onboarding: zwei offene Punkte, der Widerspruch beim Gehalt mit beiden Werten nebeneinander, rechts die Originaltexte mit markierten Belegstellen](docs/screenshots/onboarding-offen.png) | ![Seite Onboarding: beide Punkte von Hand geklärt, Status „Bereit für Landingpage und Anzeigen“](docs/screenshots/onboarding-bereit.png) |
@@ -587,6 +589,8 @@ Nach Schritt 3 folgen Schritt 4 (Landingpage und Anzeigen) und Schritt 5
 (Freigabe). Sind alle Punkte geklärt, legt „Landingpage & Creatives
 erzeugen“ einen Kampagnen-Datensatz an und öffnet die Seite „Kampagne“. Sie ist
 nur für die Agentur-Rolle sichtbar.
+
+Auch als eigenes Projekt, ohne Anmeldung: [Kampagnen-Studio](https://github.com/ghassanabukhaled/kampagnen-studio) · [Live](https://ghassanabukhaled.github.io/kampagnen-studio/)
 
 | Texte wählen, Vorschau im Handy | Creatives und Anzeigentexte je Blickwinkel | Nach der Freigabe |
 | --- | --- | --- |
