@@ -1,7 +1,11 @@
 # n8n lokal: Workflow „Bewerbung bewerten“
 
-n8n läuft selbst gehostet auf dem eigenen Rechner (Docker Compose). Supabase ruft
-den Workflow über einen Webhook auf, der Browser nie.
+n8n läuft selbst gehostet mit Docker Compose. Supabase ruft den Workflow über
+einen Webhook auf, der Browser nie.
+
+**Live seit 17.12.2026:** Die Live-Demo nutzt n8n auf einem eigenen Server bei
+Hetzner, nicht mehr den eigenen Rechner. Siehe [Live-Betrieb](#live-betrieb-server-bei-hetzner).
+Die Abschnitte 1 bis 3 beschreiben n8n auf dem eigenen Rechner (Entwicklung, Tests).
 
 | Datei | Zweck |
 | --- | --- |
@@ -14,6 +18,7 @@ den Workflow über einen Webhook auf, der Browser nie.
 | `credentials.mailpit.json` | SMTP-Zugang zum lokalen Mailpit (enthält kein Geheimnis) |
 | `Caddyfile` | Proxy vor dem Tunnel: lässt nur Webhook-Aufrufe durch |
 | `mock-ki.mjs` | Test-Server statt der echten KI (ohne Kosten) |
+| `server/` | `docker-compose.yml` und `Caddyfile` des Live-Servers bei Hetzner |
 
 Voraussetzung: Docker Desktop läuft. Alle Befehle im Ordner `n8n/` ausführen.
 
@@ -88,8 +93,74 @@ Befehle aus:
 | `npm run n8n:stop` | `docker compose --profile tunnel down` |
 | `npm run tunnel:start` | Abschnitt 3, Schritte 1 bis 4 in einem Befehl |
 | `npm run tunnel:stop` | Abschnitt 3, Schritt 5 |
+| `npm run n8n:server` | Editor und Mailpit des Live-Servers öffnen (siehe [Live-Betrieb](#live-betrieb-server-bei-hetzner)) |
+
+## Live-Betrieb: Server bei Hetzner
+
+Seit 17.12.2026 läuft das n8n der Live-Demo dauerhaft auf einem kleinen Server.
+Die Demo hängt damit nicht mehr an einem laufenden Laptop.
+
+| | |
+| --- | --- |
+| Anbieter | Hetzner Cloud, Projekt mit einem Server `n8n` |
+| Server | Typ cx23 (2 vCPU, 4 GB RAM, 40 GB), Standort Nürnberg, Ubuntu 24.04, rund 6,50 € im Monat |
+| Adresse | `https://n8n.ghassanabukhaled.com` (DNS-Eintrag `A` bei Cloudflare, „DNS only“), IP `46.225.39.34` |
+| Firewall | Hetzner-Firewall `n8n-web`: nur Ports 22, 80, 443 |
+| Login | `ssh root@46.225.39.34`, nur mit SSH-Schlüssel |
+| Dateien auf dem Server | `/opt/n8n`: `docker-compose.yml` und `Caddyfile` (Vorlage: [`server/`](server/)), `.env`, `import/` (Workflow-Dateien) |
+| Supabase | Secret `N8N_WEBHOOK_URL` = `https://n8n.ghassanabukhaled.com/webhook/bewerbung-bewerten` |
+
+Aufbau: Caddy nimmt HTTPS an (Zertifikat von Let's Encrypt, erneuert sich selbst)
+und lässt nur `POST /webhook/…` zu n8n durch. Alles andere bekommt 404. Editor
+und Mailpit hören nur auf dem Server selbst (`127.0.0.1`).
+
+**Editor öffnen** (im Projektordner):
+
+```bash
+npm run n8n:server
+```
+
+Dann <http://localhost:5679> (n8n) und <http://localhost:8026> (Mailpit) im
+Browser öffnen. Das Terminal offen lassen, Ctrl+C beendet die Verbindung. Der
+Befehl ist ein SSH-Tunnel: Er verbindet Port 5679 dieses Rechners mit Port 5678
+des Servers. Die Ports weichen ab, damit das lokale n8n daneben laufen kann.
+
+**Auf dem Server arbeiten:**
+
+```bash
+ssh root@46.225.39.34
+cd /opt/n8n
+docker compose ps                 # Status
+docker compose logs -f n8n        # Logs
+docker compose up -d --wait       # nach Änderung an .env oder docker-compose.yml
+```
+
+**Workflow aktualisieren:** Datei nach `/opt/n8n/import/` kopieren, dann
+importieren und veröffentlichen, wie in Abschnitt 1, Schritt 5:
+
+```bash
+scp n8n/bewerbung-bewerten.json root@46.225.39.34:/opt/n8n/import/
+ssh root@46.225.39.34 'cd /opt/n8n && docker compose exec -T n8n n8n import:workflow --input=/import/bewerbung-bewerten.json && docker compose exec -T n8n n8n publish:workflow --id=BewerbungBewerten'
+```
+
+Gut zu wissen:
+
+- Die `.env` auf dem Server ist eine Kopie von `n8n/.env`, nur mit
+  `N8N_WEBHOOK_URL=https://n8n.ghassanabukhaled.com/`.
+- **`npm run tunnel:start` nicht mehr ausführen.** Der Befehl setzt
+  `N8N_WEBHOOK_URL` bei Supabase auf eine Tunnel-Adresse, dann gehen die
+  Bewerbungen wieder an den eigenen Rechner. Zurück zum Server mit
+  `supabase secrets set N8N_WEBHOOK_URL=https://n8n.ghassanabukhaled.com/webhook/bewerbung-bewerten`.
+- E-Mails fängt auch auf dem Server Mailpit ab. Für echten Versand einen
+  SMTP-Zugang in n8n hinterlegen.
+- n8n speichert in SQLite im Docker-Volume `n8n_data`. Es gibt noch kein Backup.
+  Am einfachsten: Backups des Servers in der Hetzner-Konsole einschalten
+  (kostet etwa 20 % des Serverpreises).
+- Sicherheitsupdates spielt Ubuntu selbst ein (`unattended-upgrades`).
 
 ## 3. Tunnel: n8n für das gehostete Supabase erreichbar machen
+
+> Seit dem Umzug auf den Server (siehe oben) nur noch für Tests ohne Server.
 
 Das gehostete Supabase kann `localhost` nicht erreichen. Ein Cloudflare Quick
 Tunnel gibt den Webhooks eine öffentliche Adresse, ohne Cloudflare-Konto.

@@ -251,7 +251,7 @@ describe('submit-application: rate limit', () => {
     const response = await handleSubmit(post(validBody()), deps)
 
     expect(response.status).toBe(429)
-    expect(response.headers.get('retry-after')).toBe('600')
+    expect(response.headers.get('retry-after')).toBe('3600')
     expect((await response.json()).error).toBe('rate_limited')
     expect(inserted).toHaveLength(0)
     expect(deps.triggerScoring).not.toHaveBeenCalled()

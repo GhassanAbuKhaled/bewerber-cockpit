@@ -48,7 +48,9 @@ export interface SubmitDeps {
   log(message: string): void
 }
 
-const RETRY_AFTER_SECONDS = 600
+// The limit counts the last 24 hours, so the exact wait is unknown here.
+// An hour is a reasonable moment to try again.
+const RETRY_AFTER_SECONDS = 3600
 
 export async function handleSubmit(req: Request, deps: SubmitDeps): Promise<Response> {
   if (req.method !== 'POST') {
@@ -89,7 +91,7 @@ export async function handleSubmit(req: Request, deps: SubmitDeps): Promise<Resp
       return json(
         {
           error: 'rate_limited',
-          message: 'Zu viele Bewerbungen in kurzer Zeit. Bitte versuchen Sie es in einigen Minuten erneut.',
+          message: 'Heute sind schon zu viele Bewerbungen eingegangen. Bitte versuchen Sie es später erneut.',
         },
         429,
         { 'Retry-After': String(RETRY_AFTER_SECONDS) },

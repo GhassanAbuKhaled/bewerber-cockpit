@@ -106,8 +106,8 @@ flowchart LR
     DB[("Postgres + RLS")]
   end
 
-  subgraph L["Eigener Rechner · Docker"]
-    T["Cloudflare Tunnel<br/>+ Proxy: nur /webhook"]
+  subgraph L["Server bei Hetzner · Docker"]
+    T["Caddy, HTTPS<br/>nur /webhook"]
     N["n8n<br/>Bewerbung bewerten"]
     M["Mailpit<br/>E-Mail"]
   end
@@ -285,6 +285,11 @@ werden (Passwort zurücksetzen, Einladung). Lokal stehen die Werte in
 Die Schritt-für-Schritt-Anleitung steht in [`n8n/README.md`](n8n/README.md):
 einrichten, starten, stoppen, Workflow importieren und veröffentlichen, Tunnel.
 
+**Live-Demo:** n8n läuft seit 17.12.2026 auf einem Server bei Hetzner unter
+`https://n8n.ghassanabukhaled.com`, Editor über `npm run n8n:server`. Details im
+Abschnitt „Live-Betrieb“ von [`n8n/README.md`](n8n/README.md). Der Tunnel ist
+nur noch für Tests ohne Server da.
+
 Kurzfassung, im Projektordner (vorher `n8n/.env` ausfüllen):
 
 | Befehl | Was er macht |
@@ -335,8 +340,8 @@ passt der Workflow den Pfad von selbst an.
 
 1. Supabase-Dashboard öffnen: Projekte im kostenlosen Tarif pausieren nach
    längerer Inaktivität. Bei Bedarf `npm run demo:reset` für frische Demo-Daten.
-2. `npm run tunnel:start` (startet auch n8n und meldet die neue Tunnel-Adresse
-   an Supabase).
+2. n8n läuft dauerhaft auf dem Server bei Hetzner. Kein Tunnel nötig, nur
+   `npm run n8n:server` öffnen, wenn der Editor gezeigt werden soll.
 3. Auf der Live-Demo-Seite eine Beispiel-Bewerbung absenden und prüfen, dass
    rechts der Score-Ring mit „Von n8n bewertet“ erscheint.
 
@@ -345,7 +350,8 @@ passt der Workflow den Pfad von selbst an.
 | Dienst | Kosten |
 | --- | --- |
 | Supabase, GitHub Pages, Airtable | kostenloser Tarif genügt |
-| n8n, Mailpit, Cloudflare Quick Tunnel | kostenlos (selbst gehostet bzw. ohne Konto) |
+| n8n, Mailpit | kostenlos (selbst gehostet) |
+| Server bei Hetzner (cx23) | rund 6,50 € im Monat |
 | Claude API | nach Verbrauch, geschätzt 1–2 Cent je Bewertung |
 
 Ein Tageslimit von 200 Bewertungen über alle Nutzer begrenzt die KI-Kosten der
@@ -370,7 +376,7 @@ Ein Tageslimit von 200 Bewertungen über alle Nutzer begrenzt die KI-Kosten der
   GitHub-Actions-Secret** (`SUPABASE_ACCESS_TOKEN`, nur für das Veröffentlichen
   der Edge Functions). Im Repository liegen nur Vorlagen: `.env.example`,
   `supabase/functions/.env.example`, `n8n/.env.example`.
-- **n8n ist von außen nicht bedienbar:** Der Tunnel lässt nur
+- **n8n ist von außen nicht bedienbar:** Caddy auf dem Server lässt nur
   `POST /webhook/…` durch, und der Webhook verlangt das Secret.
 - Die Demo-Logins sind absichtlich öffentlich. Sie zeigen nur erfundene Daten.
   Selbst registrieren kann sich niemand.
@@ -392,7 +398,7 @@ Ein Tageslimit von 200 Bewertungen über alle Nutzer begrenzt die KI-Kosten der
 
 | Aktion | Grenze |
 | --- | --- |
-| Kurzbewerbung | 5 in 10 Minuten je Absender |
+| Kurzbewerbung | 10 am Tag (letzte 24 Stunden) je Absender |
 | „Erneut bewerten“ | 10 in 10 Minuten je Benutzer |
 | „Kundendaten auslesen“ | 10 in 10 Minuten je Benutzer |
 | Alles zusammen | 200 am Tag (schützt vor KI-Kosten) |
@@ -691,18 +697,24 @@ Datenbank geschrieben. Am Frontend ändert sich nichts.
 Make passt, wenn Fachabteilungen Abläufe selbst pflegen sollen. n8n passt, wenn
 Bewerberdaten die eigene Infrastruktur nicht verlassen sollen.
 
-### Hosting auf UpCloud
+### Hosting bei Hetzner
 
-Für den Dauerbetrieb zieht n8n vom eigenen Rechner auf einen kleinen Server bei
-UpCloud (europäischer Anbieter, Rechenzentrum in Frankfurt):
+Seit 17.12.2026 läuft n8n auf einem kleinen Server bei Hetzner (Nürnberg). Die
+Einzelheiten stehen in [`n8n/README.md`](n8n/README.md), Abschnitt „Live-Betrieb“.
 
-1. Server mit Docker anlegen, `n8n/docker-compose.yml` übernehmen.
-2. Statt des Tunnels ein Reverse Proxy mit eigener Domain und HTTPS. Der
-   vorhandene `Caddyfile` ist die Grundlage: weiterhin nur `/webhook/…`
-   öffentlich, der Editor nur über VPN oder IP-Freigabe.
-3. Postgres statt SQLite als Datenbank von n8n, tägliche Backups.
-4. Firewall, automatische Sicherheitsupdates, Überwachung mit Alarm bei
-   fehlgeschlagenen Ausführungen.
+Erledigt:
+
+1. Server mit Docker, `n8n/server/docker-compose.yml`.
+2. Caddy mit eigener Domain und HTTPS statt des Tunnels: weiterhin nur
+   `/webhook/…` öffentlich, der Editor nur über einen SSH-Tunnel.
+3. Firewall (nur 22, 80, 443), Login nur per SSH-Schlüssel, automatische
+   Sicherheitsupdates.
+
+Offen:
+
+1. Backups (Hetzner-Backups oder Postgres statt SQLite mit täglicher Sicherung).
+2. Überwachung mit Alarm bei fehlgeschlagenen Ausführungen.
+3. Echter E-Mail-Versand statt Mailpit.
 
 Damit entfällt die wechselnde Tunnel-Adresse, und die Demo hängt nicht mehr an
 einem laufenden Laptop.
@@ -716,7 +728,7 @@ einem laufenden Laptop.
 
 ## Skript für das Demo-Video (2 Minuten)
 
-Vorbereitung: n8n und Tunnel laufen, `npm run demo:reset` für frische Daten.
+Vorbereitung: `npm run n8n:server` läuft (Editor des Servers), `npm run demo:reset` für frische Daten.
 Offen sind drei Browser-Tabs (Live-Demo unter `/#/live`, n8n, Mailpit).
 Das Browserfenster ist mindestens 1280 px breit, damit Handy und Cockpit
 nebeneinander stehen.

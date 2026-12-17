@@ -22,6 +22,10 @@ export default {
         registerSubmission: async (rateLimitKey) => {
           const { data, error } = await ctx.supabaseAdmin.rpc('register_rate_limit_event', {
             p_bucket: rateLimitKey,
+            // Per day, not per 10 minutes: one sender cannot use up the
+            // global daily cap of AI calls in a few hours.
+            p_max_per_bucket: 10,
+            p_window: '24 hours',
           })
           if (error) throw new Error(`rate limit: ${error.message}`)
           return data === true

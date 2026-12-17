@@ -1,0 +1,86 @@
+# Bewerber-Cockpit: n8n on the Hetzner server.
+#   Start:  docker compose up -d --wait
+#   Logs:   docker compose logs -f n8n
+#   Editor: ssh -L 5678:127.0.0.1:5678 root@<server>  ->  http://localhost:5678
+#   Mail:   ssh -L 8025:127.0.0.1:8025 root@<server>  ->  http://localhost:8025
+
+name: bewerber-cockpit-n8n
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-3.4.5}
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - '127.0.0.1:5678:5678'
+    environment:
+      GENERIC_TIMEZONE: Europe/Berlin
+      TZ: Europe/Berlin
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:?Bitte N8N_WEBHOOK_URL setzen}
+      N8N_PROXY_HOPS: '1'
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Bitte N8N_ENCRYPTION_KEY setzen}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: 'false'
+      N8N_DIAGNOSTICS_ENABLED: 'false'
+      N8N_VERSION_NOTIFICATIONS_ENABLED: 'false'
+      N8N_TEMPLATES_ENABLED: 'false'
+      N8N_PERSONALIZATION_ENABLED: 'false'
+      EXECUTIONS_DATA_PRUNE: 'true'
+      EXECUTIONS_DATA_MAX_AGE: '168'
+      N8N_RESTRICT_FILE_ACCESS_TO: /import
+
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?Bitte N8N_WEBHOOK_SECRET setzen}
+      SUPABASE_URL: ${SUPABASE_URL:?Bitte SUPABASE_URL setzen}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?Bitte SUPABASE_SECRET_KEY setzen}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
+      DASHBOARD_URL: ${DASHBOARD_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-Bewerber-Cockpit Demo <demo@example.com>}
+      AIRTABLE_TOKEN: ${AIRTABLE_TOKEN:-}
+      AIRTABLE_BASE_ID: ${AIRTABLE_BASE_ID:-}
+      AIRTABLE_TABLE: ${AIRTABLE_TABLE:-Bewerbungen}
+      AIRTABLE_API_URL: ${AIRTABLE_API_URL:-https://api.airtable.com}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./import:/import:ro
+    depends_on:
+      - mailpit
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://localhost:5678/healthz/readiness || exit 1']
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 10s
+
+  # Catches the demo's e-mails (no real sending). UI only through the SSH tunnel.
+  mailpit:
+    image: axllent/mailpit:${MAILPIT_VERSION:-v1.34.1}
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - '127.0.0.1:8025:8025'
+
+  # Public entrance with HTTPS (Let's Encrypt). Lets only POST /webhook/* through.
+  caddy:
+    image: caddy:${CADDY_VERSION:-2-alpine}
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - n8n
+
+volumes:
+  n8n_data:
+  caddy_data:
+  caddy_config:

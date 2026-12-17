@@ -1,0 +1,24 @@
+# n8n on the server: only POST /webhook/... is public. Editor, login and API
+# stay on 127.0.0.1:5678 and are reached through an SSH tunnel.
+{
+	admin off
+}
+
+n8n.ghassanabukhaled.com {
+	@webhook {
+		method POST
+		path /webhook/*
+	}
+
+	handle @webhook {
+		# Enough for "Kundendaten auslesen" (2 x 20,000 characters of text).
+		request_body {
+			max_size 256KB
+		}
+		reverse_proxy n8n:5678
+	}
+
+	handle {
+		respond 404
+	}
+}
