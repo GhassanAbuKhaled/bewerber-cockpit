@@ -425,3 +425,7 @@ verify_jwt = true
 # Dashboard only, agency staff. Same rule: a valid user JWT is required.
 [functions.extract-customer-data]
 verify_jwt = true
+
+# Public CV check (it-job-ads). No login; the function requires the publishable key.
+[functions.cv-match]
+verify_jwt = false
